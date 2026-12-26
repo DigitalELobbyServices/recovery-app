@@ -1,0 +1,16 @@
+.gradle/
+**/build/
+local.properties
+**/local.properties
+.idea/
+*.iml
+*.apk
+*.jks
+*.keystore
+*.pem
+*.p12
+.env
+google-services.json
+captures/
+.externalNativeBuild/
+.cxx/

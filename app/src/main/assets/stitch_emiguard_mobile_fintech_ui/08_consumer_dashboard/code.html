@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMI Guard - My Dashboard</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Poppins, sans-serif;
+    background: #F5F8FC;
+    color: #0F172A;
+}
+
+.header {
+    background: linear-gradient(135deg, #1258B5, #176BD7);
+    color: white;
+    padding: 26px 20px 34px;
+    border-radius: 0 0 26px 26px;
+}
+
+.header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.brand {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: .4px;
+}
+
+.protected {
+    font-size: 11px;
+    background: rgba(255,255,255,.15);
+    padding: 8px 11px;
+    border-radius: 20px;
+}
+
+.welcome {
+    margin-top: 28px;
+    font-size: 14px;
+    color: #d8e5ff;
+}
+
+.customer-name {
+    font-size: 25px;
+    font-weight: 700;
+    margin-top: 7px;
+}
+
+.customer-mobile {
+    margin-top: 7px;
+    font-size: 13px;
+    color: #d8e5ff;
+}
+
+.container {
+    max-width: 600px;
+    margin: -15px auto 30px;
+    padding: 0 16px;
+}
+
+.card {
+    background: white;
+    border-radius: 17px;
+    padding: 19px;
+    margin-bottom: 15px;
+    box-shadow: 0 4px 18px rgba(20,45,85,.06);
+}
+
+.card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 17px;
+}
+
+.amount-label {
+    font-size: 12px;
+    color: #475569;
+}
+
+.total-amount {
+    font-size: 29px;
+    font-weight: 800;
+    color: #176BD7;
+    margin: 8px 0 18px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 12px;
+}
+
+.item-label {
+    font-size: 11px;
+    color: #5C6B82;
+    margin-bottom: 6px;
+}
+
+.item-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0F172A;
+    overflow-wrap: anywhere;
+}
+
+.divider {
+    height: 1px;
+    background: #E2E8F0;
+    margin: 17px 0;
+}
+
+.status {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: #EBF3FF;
+    color: #0F3F82;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.footer {
+    text-align: center;
+    color: #5C6B82;
+    font-size: 11px;
+    padding: 12px 10px 25px;
+}
+
+@media (min-width: 600px) {
+    .container { padding: 0 22px; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+    <div class="header-top">
+        <div class="brand">EMI GUARD</div>
+        <div class="protected">● DEVICE PROTECTED</div>
+    </div>
+
+    <div class="welcome">Welcome</div>
+    <div class="customer-name" id="customerName">Customer</div>
+    <div class="customer-mobile" id="customerMobile">Mobile: Not Available</div>
+</header>
+
+<main class="container">
+
+    <section class="card">
+        <div class="card-title">My EMI Summary</div>
+
+        <div class="amount-label">Total Payable Amount</div>
+        <div class="total-amount" id="totalAmount">Not Available</div>
+
+        <div class="grid">
+            <div>
+                <div class="item-label">Monthly EMI</div>
+                <div class="item-value" id="monthlyEmi">Not Available</div>
+            </div>
+            <div>
+                <div class="item-label">Next Due Date</div>
+                <div class="item-value" id="nextDueDate">Not Available</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-title">Installment Details</div>
+
+        <div class="grid">
+            <div>
+                <div class="item-label">Total Installments</div>
+                <div class="item-value" id="totalInstallments">Not Available</div>
+            </div>
+            <div>
+                <div class="item-label">Paid Installments</div>
+                <div class="item-value" id="paidInstallments">Not Available</div>
+            </div>
+            <div>
+                <div class="item-label">Remaining Installments</div>
+                <div class="item-value" id="remainingInstallments">Not Available</div>
+            </div>
+            <div>
+                <div class="item-label">Payment Status</div>
+                <div class="item-value">
+                    <span class="status" id="paymentStatus">Not Available</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="grid">
+            <div>
+                <div class="item-label">Amount Paid</div>
+                <div class="item-value" id="paidAmount">Not Available</div>
+            </div>
+            <div>
+                <div class="item-label">Remaining Amount</div>
+                <div class="item-value" id="remainingAmount">Not Available</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-title">My Device Details</div>
+
+        <div class="grid">
+            <div>
+                <div class="item-label">Device Name</div>
+                <div class="item-value" id="deviceName">Not Available</div>
+            </div>
+            <div>
+                <div class="item-label">IMEI Number</div>
+                <div class="item-value" id="imeiNumber">Not Available</div>
+            </div>
+            <div>
+                <div class="item-label">Device Type</div>
+                <div class="item-value" id="deviceType">Not Available</div>
+            </div>
+            <div>
+                <div class="item-label">Registration Status</div>
+                <div class="item-value" id="registrationStatus">Not Available</div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    EMILock Consumer Dashboard
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMIGuard — Customer Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#176BD7',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#1258B5',
+        'primary-container': '#EBF3FF',
+        'on-primary-container': '#0F3F82',
+        'secondary': '#0F172A',
+        'on-secondary': '#FFFFFF',
+        'surface': '#F5F8FC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-muted': '#EFF4FA',
+        'on-surface-muted': '#475569',
+        'outline': '#CBD5E1',
+        'outline-subtle': '#E2E8F0',
+        'text-secondary': '#475569',
+        'text-muted': '#5C6B82',
+        'success': '#12833C',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#9F6607',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-x': '16px',
+        'section': '24px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <main class="min-h-[884px] w-full bg-surface flex flex-col pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="bg-surface-card border-b border-outline-subtle px-page-x pt-gutter-sm pb-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between text-text-muted">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">10:24</span>
+        <div class="flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">signal_cellular_alt</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Customer Management</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Authorized Staff Directory • 4 Records</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Staff View</span>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined text-[20px] text-text-muted absolute left-3.5 pointer-events-none" aria-hidden="true">search</span>
+        <input id="customer-search" type="search" oninput="filterCustomers()" placeholder="Search name, Loan ID, or mobile..." class="w-full pl-11 pr-gutter-md py-2.5 rounded-full bg-surface border border-outline text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="flex items-center gap-gutter-xs overflow-x-auto pb-1">
+        <button type="button" onclick="setFilter(&#39;all&#39;, this)" class="filter-chip px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm whitespace-nowrap">All Customers</button>
+        <button type="button" onclick="setFilter(&#39;active&#39;, this)" class="filter-chip px-3 py-1.5 rounded-full bg-surface-muted text-text-secondary font-label text-label-sm whitespace-nowrap">Active EMI</button>
+        <button type="button" onclick="setFilter(&#39;due&#39;, this)" class="filter-chip px-3 py-1.5 rounded-full bg-surface-muted text-text-secondary font-label text-label-sm whitespace-nowrap">Due Soon</button>
+        <button type="button" onclick="setFilter(&#39;overdue&#39;, this)" class="filter-chip px-3 py-1.5 rounded-full bg-surface-muted text-text-secondary font-label text-label-sm whitespace-nowrap">Overdue</button>
+        <button type="button" onclick="setFilter(&#39;completed&#39;, this)" class="filter-chip px-3 py-1.5 rounded-full bg-surface-muted text-text-secondary font-label text-label-sm whitespace-nowrap">Completed</button>
+      </div>
+    </header>
+
+    <section id="customer-list" class="flex flex-col gap-gutter-sm px-page-x pt-gutter-md">
+      <!-- Card 1: Rahul Sharma (Active) -->
+      <div data-status="active" data-search="rahul sharma emi202600145 9876543210 samsung galaxy a16" class="customer-card bg-surface-card rounded-lg border border-outline-subtle p-gutter-md shadow-sm hover:border-primary/40 flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBcDcTSg7QPSpi37GND1Mdc5oClK5J2vCQHEfvK9SOvra9ilaZSn0-mtZOLI0Vh-0tb1s2j0iPuXse-XN3TuW7blJNg2X6z9cf1V-3ZLGGulbLU-XfaIf-t4Hieik-hcd6w85SziinJ-tqlMgBW9FomUSmVZ_IwvzRuHFYGQF_BD-UNW27znG_FeSuK4iTHu3mpsH-G-LRqF_CCIo7HNz2j_rM9k9amRQ3MhXDiRw7rmCfQkZLuIw" alt="Rahul Sharma" class="w-11 h-11 rounded-full object-cover border border-outline-subtle">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Rahul Sharma</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted tabular-nums">+91 98765 43210 • EMI202600145</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>Online
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-xs bg-surface rounded-md p-2.5 text-center">
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">Device</span>
+            <span class="font-label text-label-sm text-on-surface">Galaxy A16</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">EMI</span>
+            <span class="font-label text-label-sm text-on-surface tabular-nums">₹2,450</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">Next Due</span>
+            <span class="font-label text-label-sm text-on-surface tabular-nums">10 Dec 2026</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Payment: Active</span>
+          <span class="font-label text-label-sm text-primary">Device: Active →</span>
+        </div>
+              <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" class="bg-red-600 text-white rounded-lg py-2 px-3 text-sm font-semibold" onclick="requestDeviceAction(event, this, 'LOCK', 'emi202600145', '')">Lock Device</button>
+          <button type="button" class="bg-green-600 text-white rounded-lg py-2 px-3 text-sm font-semibold" onclick="requestDeviceAction(event, this, 'UNLOCK', 'emi202600145', '')">Unlock Device</button>
+        </div></div>
+
+      <!-- Card 2: Priya Patel (Due Soon) -->
+      <div data-status="due" data-search="priya patel emi202600192 9822011456 redmi note 14" class="customer-card bg-surface-card rounded-lg border border-outline-subtle p-gutter-md shadow-sm hover:border-primary/40 flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBhsZxGZetJh6zeowGlvDOIem-pcQtDJyjsdQLfO_INJlIs7stwjSHBbKZ25WiMdGvuSwkfdf1Uvd9w3zIlFZOUNBJISu9MfmeQGlOxYKwLuAfh_k8eICS4xKOpNfD166r1R7iIdFc6nytf0jmStyb-__0ukhKQzN0ti7iQalrpbuAaAYwKNe86hLlfxpcrwyu3wY0ZuNnDuYhPfWmqlzzODy4EFf4ywKYOwTA94VtiMfmGUZWM" alt="Priya Patel" class="w-11 h-11 rounded-full object-cover border border-outline-subtle">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Priya Patel</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted tabular-nums">+91 98220 11456 • EMI202600192</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>Online
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-xs bg-surface rounded-md p-2.5 text-center">
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">Device</span>
+            <span class="font-label text-label-sm text-on-surface">Redmi Note 14</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">EMI</span>
+            <span class="font-label text-label-sm text-on-surface tabular-nums">₹1,890</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">Next Due</span>
+            <span class="font-label text-label-sm text-warning tabular-nums">06 Dec 2026</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Payment: Due Soon</span>
+          <span class="font-label text-label-sm text-primary">Device: Active →</span>
+        </div>
+              <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" class="bg-red-600 text-white rounded-lg py-2 px-3 text-sm font-semibold" onclick="requestDeviceAction(event, this, 'LOCK', 'emi202600192', '')">Lock Device</button>
+          <button type="button" class="bg-green-600 text-white rounded-lg py-2 px-3 text-sm font-semibold" onclick="requestDeviceAction(event, this, 'UNLOCK', 'emi202600192', '')">Unlock Device</button>
+        </div></div>
+
+      <!-- Card 3: Vikram Deshmukh (Overdue) -->
+      <div data-status="overdue" data-search="vikram deshmukh emi202600089 9765432109 vivo v40" class="customer-card bg-surface-card rounded-lg border border-outline-subtle p-gutter-md shadow-sm hover:border-primary/40 flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCPheN16w_IoBji_uxmEhUYwkFTZ-I08Ky6gS1-pU7Wm9O-wc3jkcviZL3DLC-GMH-hE1zPtY50P5R0iHUPeIaj_Thfr_NUd0_iuOu2wHCAvXtOioYMVYTjq2XJCdlHYA8rFPUbFdbmTLWLAbChXK7EjvdSpLwAlEZHXUmHXVQVjvQ1-JE_dFkTqYYI52uXjmLtOcOImoFZ7fY0uT0dVEE-6HoCzTRH6jJYFB3ljS0QTc0dTTs" alt="Vikram Deshmukh" class="w-11 h-11 rounded-full object-cover border border-outline-subtle">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Vikram Deshmukh</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted tabular-nums">+91 97654 32109 • EMI202600089</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-muted text-on-surface-muted font-label text-label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-text-muted"></span>Offline
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-xs bg-surface rounded-md p-2.5 text-center">
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">Device</span>
+            <span class="font-label text-label-sm text-on-surface">Vivo V40</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">EMI</span>
+            <span class="font-label text-label-sm text-error tabular-nums">₹3,200</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">Missed</span>
+            <span class="font-label text-label-sm text-error tabular-nums">25 Nov 2026</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">Overdue • 9 Days</span>
+          <span class="font-label text-label-sm text-primary">Review →</span>
+        </div>
+              <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" class="bg-red-600 text-white rounded-lg py-2 px-3 text-sm font-semibold" onclick="requestDeviceAction(event, this, 'LOCK', 'emi202600089', '')">Lock Device</button>
+          <button type="button" class="bg-green-600 text-white rounded-lg py-2 px-3 text-sm font-semibold" onclick="requestDeviceAction(event, this, 'UNLOCK', 'emi202600089', '')">Unlock Device</button>
+        </div></div>
+
+      <!-- Card 4: Sneha Kulkarni (Completed) -->
+      <div data-status="completed" data-search="sneha kulkarni emi202500412 9890123456 oneplus nord ce4" class="customer-card bg-surface-card rounded-lg border border-outline-subtle p-gutter-md shadow-sm hover:border-primary/40 flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-11 h-11 rounded-full bg-primary-container text-primary font-title text-title-md flex items-center justify-center">SK</div>
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Sneha Kulkarni</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted tabular-nums">+91 98901 23456 • EMI202500412</p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>Online
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-xs bg-surface rounded-md p-2.5 text-center">
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">Device</span>
+            <span class="font-label text-label-sm text-on-surface">OnePlus Nord</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">EMI</span>
+            <span class="font-label text-label-sm text-on-surface tabular-nums">₹2,100</span>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-text-muted block">Status</span>
+            <span class="font-label text-label-sm text-success">12/12 Paid</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Loan Completed</span>
+          <span class="font-label text-label-sm text-primary">Device: Released →</span>
+        </div>
+              <div class="grid grid-cols-2 gap-2 mt-3">
+          <button type="button" class="bg-red-600 text-white rounded-lg py-2 px-3 text-sm font-semibold" onclick="requestDeviceAction(event, this, 'LOCK', 'emi202500412', '')">Lock Device</button>
+          <button type="button" class="bg-green-600 text-white rounded-lg py-2 px-3 text-sm font-semibold" onclick="requestDeviceAction(event, this, 'UNLOCK', 'emi202500412', '')">Unlock Device</button>
+        </div></div>
+    </section>
+
+    <!-- Floating Action Button: Add New Customer -->
+    <a href="../04-registration/Registration.html" aria-label="Add New Customer" class="fixed bottom-20 right-4 z-30 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-primary text-on-primary shadow-lg hover:bg-primary-hover">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+      <span data-design-text-token="label-md" class="font-label text-label-md">Add Customer</span>
+    </a>
+
+    <!-- Bottom Navigation Bar -->
+    <nav aria-label="Primary Navigation" class="fixed bottom-0 inset-x-0 z-40 bg-surface-card border-t border-outline-subtle px-2 py-2 grid grid-cols-5">
+      <a href="../06-home-dashboard/HomeDashboard.html" class="flex flex-col items-center gap-0.5 text-text-muted hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../07-customer-management/CustomerManagement.html" aria-current="page" class="flex flex-col items-center gap-0.5 text-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">group</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Customers</span>
+      </a>
+      <a href="../05-qr-scanner/QRCodeScanner.html" class="flex flex-col items-center gap-0.5 text-text-muted hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">qr_code_scanner</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Scan</span>
+      </a>
+      <a href="../16-notifications/Notifications.html" class="flex flex-col items-center gap-0.5 text-text-muted hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Activity</span>
+      </a>
+      <a href="../17-profile-settings/ProfileSettings.html" class="flex flex-col items-center gap-0.5 text-text-muted hover:text-primary">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+      </a>
+    </nav>
+  </main>
+
+  <script>
+
+    function requestDeviceAction(event, button, action, customerId, deviceId) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const message = action === 'LOCK'
+        ? 'Lock Device requested for Customer ID: ' + customerId
+        : 'Unlock Device requested for Customer ID: ' + customerId;
+
+      alert(
+        message +
+        '\nDevice ID: ' + deviceId +
+        '\n\nUI Preview Only: Server connection is not configured yet. No device command was sent.'
+      );
+    }
+    let activeStatus = 'all';
+    function setFilter(status, btn) {
+      activeStatus = status;
+      document.querySelectorAll('.filter-chip').forEach(el => {
+        el.className = 'filter-chip px-3 py-1.5 rounded-full bg-surface-muted text-text-secondary font-label text-label-sm whitespace-nowrap';
+      });
+      btn.className = 'filter-chip px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm whitespace-nowrap';
+      filterCustomers();
+    }
+    function filterCustomers() {
+      const q = document.getElementById('customer-search').value.trim().toLowerCase();
+      document.querySelectorAll('.customer-card').forEach(card => {
+        const matchStatus = activeStatus === 'all' || card.dataset.status === activeStatus;
+        const matchSearch = !q || card.dataset.search.includes(q);
+        card.classList.toggle('hidden', !(matchStatus && matchSearch));
+      });
+    }
+  </script>
+
+
+</body></html>

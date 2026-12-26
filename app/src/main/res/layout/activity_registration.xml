@@ -1,0 +1,415 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollViewRegistration"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/emiguard_surface"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Header Bar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnRegistrationBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/welcome_status_pill"
+                android:contentDescription="@string/back"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="@color/emiguard_secondary"
+                android:textSize="30sp" />
+
+            <TextView
+                android:id="@+id/tvRegistrationTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="@string/step_1_title"
+                android:textColor="@color/emiguard_secondary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="48dp"
+                android:layout_height="48dp" />
+        </LinearLayout>
+
+        <!-- STEP 1: Customer Details Layout -->
+        <LinearLayout
+            android:id="@+id/layoutStep1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="@color/emiguard_surface_card"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/emiguard_outline_subtle"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <!-- 1. Customer Name -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/customer_name_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldCustomerName"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/customer_name_hint"
+                        android:inputType="textPersonName"
+                        android:singleLine="true" />
+
+                    <!-- 2. Email -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/email_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldEmail"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/email_hint"
+                        android:inputType="textEmailAddress"
+                        android:singleLine="true" />
+
+                    <!-- 3. Date of Birth -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/dob_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldDob"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:focusable="false"
+                        android:hint="@string/dob_hint"
+                        android:inputType="date" />
+
+                    <!-- 4. Age -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/age_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldAge"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/age_hint"
+                        android:inputType="number"
+                        android:maxLength="3" />
+
+                    <!-- 5. Address -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/address_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldAddress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:hint="@string/address_hint"
+                        android:inputType="textPostalAddress|textMultiLine"
+                        android:maxLines="3" />
+
+                    <!-- 6. Pincode -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/pincode_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldPincode"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/pincode_hint"
+                        android:inputType="number"
+                        android:maxLength="6" />
+
+                    <!-- 7. Adhaar Card No. -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/aadhaar_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldAadhaar"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/aadhaar_hint"
+                        android:inputType="number"
+                        android:maxLength="12" />
+
+                    <!-- 8. Pan Card No. -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/pan_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldPan"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/pan_hint"
+                        android:inputType="textCapCharacters"
+                        android:maxLength="10" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnNextStep"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="20dp"
+                android:text="@string/next_step"
+                android:textAllCaps="false"
+                app:backgroundTint="@color/emiguard_primary"
+                app:cornerRadius="28dp" />
+        </LinearLayout>
+
+        <!-- STEP 2: Finance & EMI Details Layout -->
+        <LinearLayout
+            android:id="@+id/layoutStep2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardBackgroundColor="@color/emiguard_surface_card"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="1dp"
+                app:strokeColor="@color/emiguard_outline_subtle"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <!-- Product Name / EMI Purpose -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/product_purpose_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldProduct"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/product_hint"
+                        android:inputType="text"
+                        android:singleLine="true" />
+
+                    <!-- Product MRP -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/product_mrp"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldMrp"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/mrp_hint"
+                        android:inputType="numberDecimal" />
+
+                    <!-- Number of EMIs -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:labelFor="@id/fieldEmiCount"
+                        android:text="@string/emi_number"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldEmiCount"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/emi_number_hint"
+                        android:inputType="number" />
+
+                    <!-- Interest Rate -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/interest_rate_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldInterestRate"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:hint="@string/interest_rate_hint"
+                        android:inputType="numberDecimal" />
+
+                    <!-- Total Amount -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/total_amount_label"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldTotalAmount"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:clickable="false"
+                        android:cursorVisible="false"
+                        android:focusable="false"
+                        android:hint="@string/total_amount_hint"
+                        android:inputType="numberDecimal" />
+
+                    <!-- Start Date -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/emi_start_date"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldStartDate"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:clickable="true"
+                        android:focusable="false"
+                        android:hint="@string/select_date"
+                        android:inputType="date" />
+
+                    <!-- End Date -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/emi_end_date"
+                        android:textColor="@color/emiguard_text_muted"
+                        android:textSize="13sp" />
+
+                    <EditText
+                        android:id="@+id/fieldEndDate"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:clickable="false"
+                        android:cursorVisible="false"
+                        android:focusable="false"
+                        android:hint="@string/emi_end_date_hint"
+                        android:inputType="date"
+                        android:saveEnabled="false" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <CheckBox
+                android:id="@+id/checkTerms"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:buttonTint="@color/emiguard_primary"
+                android:textColor="@color/emiguard_secondary" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPreviousStep"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/back"
+                    android:textAllCaps="false"
+                    app:cornerRadius="28dp"
+                    app:strokeColor="@color/emiguard_primary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSubmitRegistration"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="2"
+                    android:enabled="true"
+                    android:text="@string/submit_registration"
+                    android:textAllCaps="false"
+                    app:backgroundTint="@color/emiguard_primary"
+                    app:cornerRadius="28dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

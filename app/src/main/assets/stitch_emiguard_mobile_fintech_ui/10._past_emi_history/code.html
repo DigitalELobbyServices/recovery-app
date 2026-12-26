@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMIGuard — Past EMI History</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#176BD7',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#1258B5',
+        'primary-container': '#EBF3FF',
+        'on-primary-container': '#0F3F82',
+        'secondary': '#0F172A',
+        'on-secondary': '#FFFFFF',
+        'surface': '#F5F8FC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-muted': '#EFF4FA',
+        'on-surface-muted': '#475569',
+        'outline': '#CBD5E1',
+        'outline-subtle': '#E2E8F0',
+        'text-secondary': '#475569',
+        'text-muted': '#5C6B82',
+        'success': '#12833C',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#9F6607',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-x': '16px',
+        'section': '24px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <main class="min-h-[884px] w-full bg-surface flex flex-col pb-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="bg-surface-card border-b border-outline-subtle px-page-x pt-gutter-sm pb-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between text-text-muted">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">10:24</span>
+        <div class="flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">signal_cellular_alt</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <a href="../08-customer-details/CustomerDetails.html" aria-label="Back" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface text-on-surface hover:bg-surface-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <h1 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Past EMI History</h1>
+        <button type="button" aria-label="Filter by date" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface text-on-surface hover:bg-surface-muted">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_today</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs overflow-x-auto">
+        <button type="button" class="px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">All (12)</button>
+        <button type="button" class="px-3 py-1.5 rounded-full bg-surface-muted text-text-secondary font-label text-label-sm">Paid</button>
+        <button type="button" class="px-3 py-1.5 rounded-full bg-surface-muted text-text-secondary font-label text-label-sm">Pending</button>
+        <button type="button" class="px-3 py-1.5 rounded-full bg-surface-muted text-text-secondary font-label text-label-sm">Overdue</button>
+      </div>
+    </header>
+
+    <div class="flex flex-col gap-gutter-sm px-page-x pt-gutter-md">
+      <!-- Paid Transaction -->
+      <article class="bg-surface-card rounded-lg border border-outline-subtle p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">EMI #12 • ₹2,450</h2>
+            <p class="font-body text-body-sm text-text-muted tabular-nums">10 Nov 2026 • UPI (GPay)</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Paid</span>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-subtle text-body-sm">
+          <span class="text-text-muted tabular-nums">TXN: TXN202611108841</span>
+          <button type="button" onclick="openReceipt(&#39;EMI #12&#39;, &#39;10 Nov 2026&#39;, &#39;TXN202611108841&#39;)" class="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+            <span>Receipt</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Paid Transaction -->
+      <article class="bg-surface-card rounded-lg border border-outline-subtle p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">EMI #11 • ₹2,450</h2>
+            <p class="font-body text-body-sm text-text-muted tabular-nums">10 Oct 2026 • Net Banking</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Paid</span>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-subtle text-body-sm">
+          <span class="text-text-muted tabular-nums">TXN: TXN202610104512</span>
+          <button type="button" onclick="openReceipt(&#39;EMI #11&#39;, &#39;10 Oct 2026&#39;, &#39;TXN202610104512&#39;)" class="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+            <span>Receipt</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Pending Verification Example -->
+      <article class="bg-surface-card rounded-lg border border-outline-subtle p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Late Fee Waiver • ₹0</h2>
+            <p class="font-body text-body-sm text-text-muted tabular-nums">12 Sep 2026 • Bank Mandate</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pending</span>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-subtle text-body-sm">
+          <span class="text-text-muted tabular-nums">REF: REQ2026091202</span>
+          <span class="font-label text-label-sm text-warning">Under Verification</span>
+        </div>
+      </article>
+
+      <!-- Overdue Example (Resolved) -->
+      <article class="bg-surface-card rounded-lg border border-outline-subtle p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">EMI #09 • ₹2,450</h2>
+            <p class="font-body text-body-sm text-text-muted tabular-nums">10 Aug 2026 • Debit Card</p>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">Overdue</span>
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-outline-subtle text-body-sm">
+          <span class="text-text-muted tabular-nums">TXN: TXN202608149920</span>
+          <button type="button" onclick="openReceipt(&#39;EMI #09&#39;, &#39;14 Aug 2026&#39;, &#39;TXN202608149920&#39;)" class="inline-flex items-center gap-1 font-label text-label-sm text-primary hover:underline">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+            <span>Receipt</span>
+          </button>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- Receipt Modal -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-secondary/50 flex items-center justify-center p-gutter-md">
+    <div class="w-full max-w-sm bg-surface-card rounded-xl p-gutter-lg shadow-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-title text-title-lg text-on-surface">Payment Receipt</h2>
+        <button type="button" onclick="closeReceipt()" class="text-text-muted hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="bg-surface rounded-md p-gutter-md flex flex-col gap-2 text-body-sm">
+        <div class="flex justify-between"><span class="text-text-muted">Installment</span><span id="r-emi" class="font-label text-on-surface">EMI #12</span></div>
+        <div class="flex justify-between"><span class="text-text-muted">Date</span><span id="r-date" class="font-label text-on-surface tabular-nums">10 Nov 2026</span></div>
+        <div class="flex justify-between"><span class="text-text-muted">Transaction ID</span><span id="r-txn" class="font-label text-on-surface tabular-nums">TXN202611108841</span></div>
+        <div class="flex justify-between pt-2 border-t border-outline-subtle"><span class="text-text-muted">Amount Paid</span><span class="font-title text-title-md text-success tabular-nums">₹2,450</span></div>
+      </div>
+      <button type="button" onclick="closeReceipt()" class="w-full py-3 rounded-full bg-primary text-on-primary font-label text-label-md">Done</button>
+    </div>
+  </div>
+
+  <script>
+    function openReceipt(emi, date, txn) {
+      document.getElementById('r-emi').textContent = emi;
+      document.getElementById('r-date').textContent = date;
+      document.getElementById('r-txn').textContent = txn;
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+    function closeReceipt() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+    }
+  </script>
+
+
+</body></html>

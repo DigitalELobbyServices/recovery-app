@@ -1,0 +1,197 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMIGuard — Welcome</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#176BD7',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#1258B5',
+        'primary-container': '#EBF3FF',
+        'on-primary-container': '#0F3F82',
+        'secondary': '#0F172A',
+        'on-secondary': '#FFFFFF',
+        'surface': '#F5F8FC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-muted': '#EFF4FA',
+        'on-surface-muted': '#475569',
+        'outline': '#CBD5E1',
+        'outline-subtle': '#E2E8F0',
+        'text-secondary': '#475569',
+        'text-muted': '#5C6B82',
+        'success': '#12833C',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#9F6607',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-x': '16px',
+        'section': '24px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Poppins"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <main class="min-h-[884px] w-full bg-gradient-to-b from-surface-card via-surface to-primary-container/40 flex flex-col justify-between px-page-x py-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex flex-col gap-gutter-md pt-gutter-xs">
+      <div class="flex items-center justify-between text-text-muted">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">10:24</span>
+        <div class="flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">signal_cellular_alt</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">wifi</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">battery_full</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-gutter-sm pt-gutter-sm">
+        <svg viewBox="0 0 64 64" class="w-11 h-11 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="10" y="6" width="32" height="52" rx="6" fill="#0F172A"></rect>
+          <rect x="13" y="11" width="26" height="42" rx="3" fill="#176BD7"></rect>
+          <text x="26" y="37" text-anchor="middle" fill="#FFFFFF" font-family="Poppins, sans-serif" font-size="18" font-weight="700">₹</text>
+          <path d="M44 26L56 31V41C56 49 50.5 55 44 58C37.5 55 32 49 32 41V31L44 26Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2.5"></path>
+          <path d="M39 42L42.5 45.5L50 38" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <div class="flex flex-col">
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface leading-tight">EMI<span class="text-primary">Guard</span></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Smart EMI. Secure Devices.</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="flex flex-col items-center text-center gap-gutter-md my-auto py-gutter-md">
+      <div id="welcome-slider" class="relative w-60 h-60 rounded-xl overflow-hidden bg-surface-card border border-outline-subtle shadow-sm">
+        <img id="welcome-slide-image" src="welcome_slide_1.png" alt="EMIGuard welcome illustration 1" class="w-full h-full object-contain">
+        <div class="absolute bottom-3 left-0 right-0 flex justify-center gap-2">
+          <span class="welcome-dot w-2 h-2 rounded-full bg-primary"></span>
+          <span class="welcome-dot w-2 h-2 rounded-full bg-outline"></span>
+          <span class="welcome-dot w-2 h-2 rounded-full bg-outline"></span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm max-w-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">
+          EMI Guard
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary text-pretty">
+          Scan your Recovery Key to activate device protection.
+        </p>
+      </div>
+
+      <div class="hidden">
+        <span class="w-5 h-1.5 rounded-full bg-primary"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-outline"></span>
+      </div>
+    </section>
+
+    <footer class="flex flex-col gap-gutter-sm pb-gutter-md">
+      <!-- COMPONENT: button-primary -->
+      <a href="../05._qr_code_scanner/code.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-full bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-state-change ease-state-change shadow-sm">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg"><strong>Scan &amp; Activate</strong></span>
+      </a>
+
+      <!-- COMPONENT: button-secondary -->
+
+
+      <div class="hidden">
+        <a href="../15-support/CustomerSupport.html" class="inline-flex items-center gap-1.5 text-text-secondary hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">support_agent</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Contact Support</span>
+        </a>
+        <span class="text-outline" aria-hidden="true">|</span>
+        <a href="../17-profile-settings/ProfileSettings.html" class="inline-flex items-center gap-1.5 text-text-secondary hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Privacy &amp; Consent</span>
+        </a>
+      </div>
+    </footer>
+  </main>
+
+
+<script>
+(function () {
+  const slides = ["welcome_slide_1.png", "welcome_slide_2.png", "welcome_slide_3.png"];
+  let current = 0;
+  const image = document.getElementById("welcome-slide-image");
+  const dots = document.querySelectorAll(".welcome-dot");
+  if (!image || dots.length !== 3) return;
+  setInterval(function () {
+    current = (current + 1) % slides.length;
+    image.src = slides[current];
+    dots.forEach(function (dot, index) {
+      dot.classList.toggle("bg-primary", index === current);
+      dot.classList.toggle("bg-outline", index !== current);
+    });
+  }, 3000);
+})();
+</script>
+</body></html>
