@@ -75,6 +75,7 @@ public class RegistrationActivity extends AppCompatActivity {
     private EditText fieldTotalAmount;
     private EditText fieldStartDate;
     private EditText fieldEndDate;
+    private CheckBox checkFinanceByRenukai;
     private CheckBox checkTerms;
     private MaterialButton btnPreviousStep;
     private MaterialButton btnSubmitRegistration;
@@ -86,7 +87,7 @@ public class RegistrationActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setContentView(R.layout.activity_registration);
+        RecoveryGuardHeader.setContentView(this, R.layout.activity_registration);
 
         scrollViewRegistration = findViewById(R.id.scrollViewRegistration);
         tvRegistrationTitle = findViewById(R.id.tvRegistrationTitle);
@@ -127,6 +128,7 @@ public class RegistrationActivity extends AppCompatActivity {
         fieldTotalAmount = findViewById(R.id.fieldTotalAmount);
         fieldStartDate = findViewById(R.id.fieldStartDate);
         fieldEndDate = findViewById(R.id.fieldEndDate);
+        checkFinanceByRenukai = findViewById(R.id.checkFinanceByRenukai);
         checkTerms = findViewById(R.id.checkTerms);
         btnPreviousStep = findViewById(R.id.btnPreviousStep);
         btnSubmitRegistration = findViewById(R.id.btnSubmitRegistration);
@@ -136,14 +138,12 @@ public class RegistrationActivity extends AppCompatActivity {
         prefillCustomerDetails();
 
         if (existingCustomerId == null) {
-            if (isEmpty(fieldAge)) fieldAge.setText(String.valueOf(MIN_REGISTRATION_AGE));
+            if (isEmpty(fieldAge)) {
+                fieldAge.setText(String.valueOf(MIN_REGISTRATION_AGE));
+            }
             fieldDob.setOnClickListener(v -> pickDobDate());
         } else {
-            for (EditText field : new EditText[]{fieldCustomerName, fieldEmail, fieldDob, fieldAge,
-                    fieldAddress, fieldPincode, fieldAadhaar, fieldPan}) {
-                field.setKeyListener(null);
-                field.setFocusable(false);
-            }
+            makeCustomerDetailsReadOnly();
         }
         fieldStartDate.setOnClickListener(v -> pickEmiStartDate());
         fieldEmiCount.addTextChangedListener(new TextWatcher() {
@@ -202,7 +202,7 @@ public class RegistrationActivity extends AppCompatActivity {
             }
         });
 
-        if (state != null && state.containsKey("customer_dob")) {
+        if (existingCustomerId == null && state != null && state.containsKey("customer_dob")) {
             selectedDobCalendar = new GregorianCalendar();
             selectedDobCalendar.setTimeInMillis(state.getLong("customer_dob"));
         }
@@ -218,7 +218,7 @@ public class RegistrationActivity extends AppCompatActivity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putInt("registration_step", currentStep);
-        if (selectedDobCalendar != null) {
+        if (existingCustomerId == null && selectedDobCalendar != null) {
             state.putLong("customer_dob", selectedDobCalendar.getTimeInMillis());
         }
         if (selectedStartDateCalendar != null) {
@@ -276,7 +276,7 @@ public class RegistrationActivity extends AppCompatActivity {
                 setIfPresent(fieldPincode, firstJsonValue(customer, "pincode", "pin_code", "zip", "postal_code"));
                 setIfPresent(fieldAadhaar, firstJsonValue(customer,
                         "aadhar", "aadhaar", "aadhaar_number", "aadhar_number", "aadhaar_card"));
-                setIfPresent(fieldPan, firstJsonValue(customer, "panno", "pan", "pan_number", "pan_card"));
+                setIfPresent(fieldPan, firstJsonValue(customer, "panno"));
             } catch (JSONException e) {
                 Log.w("RegistrationActivity", "Could not read existing customer details", e);
             }
@@ -285,6 +285,18 @@ public class RegistrationActivity extends AppCompatActivity {
         String customerName = getIntent().getStringExtra("customer_name");
         if (isEmpty(fieldCustomerName) && !isEmpty(customerName)) {
             fieldCustomerName.setText(customerName);
+        }
+    }
+
+    private void makeCustomerDetailsReadOnly() {
+        for (EditText field : new EditText[]{fieldCustomerName, fieldEmail, fieldDob, fieldAge,
+                fieldAddress, fieldPincode, fieldAadhaar, fieldPan}) {
+            field.setEnabled(false);
+            field.setSaveEnabled(false);
+            field.setHint(R.string.details_unavailable);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+            }
         }
     }
 
@@ -509,8 +521,7 @@ public class RegistrationActivity extends AppCompatActivity {
                 customerObj.put("pincode", pincode);
                 customerObj.put("aadhaar_number", aadhaar);
                 customerObj.put("aadhar", aadhaar);
-                customerObj.put("pan_number", pan);
-                customerObj.put("pan", pan);
+                customerObj.put("panno", pan);
                 customerObj.put("phone", phoneNumber != null ? phoneNumber : "");
                 payload.put("customers_id", JSONObject.NULL);
                 payload.put("customers", customerObj);
@@ -539,6 +550,7 @@ public class RegistrationActivity extends AppCompatActivity {
             payload.put("phone", phoneNumber != null ? phoneNumber : "");
             payload.put("total_amount", totalAmount);
             payload.put("intrest", interestRate);
+            payload.put("finance_by", checkFinanceByRenukai.isChecked() ? 1 : 0);
 
         } catch (JSONException e) {
             Log.e("RegistrationActivity", "Failed to construct JSON payload", e);
@@ -584,6 +596,7 @@ public class RegistrationActivity extends AppCompatActivity {
                     } else {
                         EmiPolicy.ensureEmiScheduleGenerated(RegistrationActivity.this);
                     }
+                    OfflineProtection.recordSuccessfulServerResponse(RegistrationActivity.this);
                     String successMessage = getString(R.string.registration_success);
                     if (result.loanNumber != null && !result.loanNumber.trim().isEmpty()) {
                         successMessage += " Loan No: " + result.loanNumber;
@@ -661,20 +674,28 @@ public class RegistrationActivity extends AppCompatActivity {
     }
 
     private boolean validateCustomerDetails() {
-        return existingCustomerId == null ? validateStep1() : validateRegistrationAge();
+        if (existingCustomerId == null) return validateStep1();
+
+        boolean valid = validateRegistrationAge();
+        if (!valid) {
+            Toast.makeText(this, fieldAge.getError(), Toast.LENGTH_LONG).show();
+        }
+        return valid;
     }
 
     private boolean validateRegistrationAge() {
+        String ageText = fieldAge.getText().toString().trim();
         Integer enteredAge = null;
         try {
-            enteredAge = Integer.parseInt(fieldAge.getText().toString().trim());
+            enteredAge = Integer.parseInt(ageText);
         } catch (NumberFormatException ignored) {
-            // Existing customer records may omit age.
+            // Invalid or omitted ages are handled below.
         }
 
         Integer dobAge = selectedDobCalendar == null ? null : calculateAge(selectedDobCalendar);
-        Integer age = existingCustomerId != null && dobAge != null ? dobAge : enteredAge;
-        if (existingCustomerId != null && age == null) return true;
+        boolean existingAgeMissing = existingCustomerId != null && ageText.isEmpty();
+        Integer age = existingAgeMissing ? dobAge : enteredAge;
+        if (existingAgeMissing && age == null) return true;
 
         if ((age != null && age < MIN_REGISTRATION_AGE) || (dobAge != null && dobAge < MIN_REGISTRATION_AGE)) {
             fieldAge.setError(getString(R.string.minimum_registration_age, MIN_REGISTRATION_AGE));

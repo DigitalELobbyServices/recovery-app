@@ -9,55 +9,24 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="680dp"
-        android:paddingStart="24dp"
-        android:paddingTop="20dp"
-        android:paddingEnd="24dp"
+        android:minHeight="660dp"
         android:paddingBottom="16dp">
 
-        <ImageView
-            android:id="@+id/imageBrandLogo"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_emiguard_logo"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <LinearLayout
+        <include
             android:id="@+id/layoutWelcomeBrand"
+            layout="@layout/view_recovery_guard_header"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:gravity="center_vertical"
-            android:minHeight="42dp"
-            android:orientation="vertical"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/imageBrandLogo"
-            app:layout_constraintTop_toTopOf="@id/imageBrandLogo">
-
-            <TextView
-                android:id="@+id/tvBrandName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans"
-                android:text="@string/app_name"
-                android:textColor="@color/emiguard_secondary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/recovery_tagline"
-                android:textColor="@color/emiguard_text_secondary"
-                android:textSize="13sp" />
-        </LinearLayout>
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/welcomeSlider"
             android:layout_width="0dp"
             android:layout_height="250dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
             android:layout_marginTop="24dp"
             android:orientation="horizontal"
             app:layout_constraintStart_toStartOf="parent"
@@ -68,11 +37,13 @@
             android:id="@+id/tvWelcomeHeadline"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
             android:layout_marginTop="22dp"
             android:gravity="center"
             android:text="@string/welcome_headline"
             android:textColor="@color/emiguard_secondary"
-            android:textSize="27sp"
+            android:textSize="18sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -82,6 +53,8 @@
             android:id="@+id/tvWelcomeDescription"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
             android:layout_marginTop="10dp"
             android:gravity="center"
             android:lineSpacingExtra="3dp"
@@ -106,6 +79,8 @@
             android:id="@+id/btnScanActivate"
             android:layout_width="0dp"
             android:layout_height="56dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
             android:layout_marginTop="6dp"
             android:text="@string/scan_activate"
             android:textAllCaps="false"
@@ -118,6 +93,19 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/layoutWelcomeIndicators" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScanDeviceRelease"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/scan_device_release_qr"
+            android:textAllCaps="false"
+            android:textColor="@color/emiguard_primary"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/btnScanActivate" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

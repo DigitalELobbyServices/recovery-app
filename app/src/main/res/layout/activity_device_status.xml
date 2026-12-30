@@ -10,11 +10,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingBottom="20dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/recovery_guard_header_background"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -22,31 +23,38 @@
                 android:id="@+id/btnStatusBack"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/welcome_status_pill"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/back"
                 android:gravity="center"
                 android:text="‹"
                 android:textColor="@color/emiguard_secondary"
                 android:textSize="30sp" />
 
-            <TextView
+            <include
+                layout="@layout/view_recovery_guard_header"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/device_status_title"
-                android:textColor="@color/emiguard_secondary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="48dp"
-                android:layout_height="48dp" />
+                android:layout_marginStart="8dp"
+                android:layout_weight="1" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="@string/device_status_title"
+            android:textColor="@color/emiguard_secondary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="18dp"
             app:cardBackgroundColor="@color/emiguard_primary_container"
             app:cardCornerRadius="18dp"
@@ -96,6 +104,8 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="18dp"
             app:cardBackgroundColor="@color/emiguard_surface_card"
             app:cardCornerRadius="16dp"
@@ -130,7 +140,8 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginStart="24dp"
             android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
             android:text="@string/sim_details"
@@ -142,6 +153,8 @@
             android:id="@+id/simSlotsContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:orientation="vertical" />
 
         <!-- Manual fallback for values unavailable from Android -->
@@ -149,6 +162,8 @@
             android:id="@+id/cardManualInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="16dp"
             android:visibility="gone"
             app:cardBackgroundColor="@color/emiguard_surface_card"
@@ -237,6 +252,8 @@
             android:id="@+id/btnDetailsSubmit"
             android:layout_width="match_parent"
             android:layout_height="56dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="24dp"
             android:text="@string/submit_device_details"
             android:textAllCaps="false"

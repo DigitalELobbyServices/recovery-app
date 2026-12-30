@@ -9,44 +9,29 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="20dp">
+        android:paddingBottom="20dp">
 
-        <TextView
-            android:id="@+id/tvTitle"
+        <include
+            android:id="@+id/layoutMainBrand"
+            layout="@layout/view_recovery_guard_header"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginTop="16dp"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
-
-        <TextView
-            android:id="@+id/tvMainTagline"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:gravity="center"
-            android:text="@string/recovery_tagline"
-            android:textColor="@color/emiguard_text_secondary"
-            android:textSize="14sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tvTitle" />
+            app:layout_constraintTop_toTopOf="parent" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardDetails"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="20dp"
             app:cardCornerRadius="12dp"
             app:cardElevation="3dp"
             app:strokeWidth="1dp"
             app:strokeColor="#DDDDDD"
-            app:layout_constraintTop_toBottomOf="@id/tvMainTagline"
+            app:layout_constraintTop_toBottomOf="@id/layoutMainBrand"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">
 
@@ -104,6 +89,8 @@
             android:id="@+id/tvStatus"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:text="EMI Status: Not Checked"
             android:textSize="16sp"
             android:gravity="center"
@@ -117,6 +104,8 @@
             android:id="@+id/btnCheck"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="12dp"
             android:text="Check EMI Status"
             app:layout_constraintTop_toBottomOf="@id/tvStatus"
@@ -127,6 +116,8 @@
             android:id="@+id/btnScanBy"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="12dp"
             android:text="Scan By"
             app:layout_constraintTop_toBottomOf="@id/btnCheck"
@@ -137,6 +128,8 @@
             android:id="@+id/btnTestPending"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="12dp"
             android:text="Test PENDING (Local)"
             app:layout_constraintTop_toBottomOf="@id/btnScanBy"
@@ -147,6 +140,8 @@
             android:id="@+id/btnTestPaid"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="8dp"
             android:text="Test PAID (Local)"
             app:layout_constraintTop_toBottomOf="@id/btnTestPending"

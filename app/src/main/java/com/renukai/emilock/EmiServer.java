@@ -1,6 +1,7 @@
 
 package com.renukai.emilock;
 import android.content.Context;
+import android.provider.Settings;
 import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -8,17 +9,23 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+
+import javax.net.ssl.HttpsURLConnection;
 
 final class EmiServer {
 
     enum Result {
-        PAID, PENDING, ERROR
+        PAID, PENDING, NOT_REGISTERED, ERROR
     }
 
     enum PolicyStatus {
@@ -37,15 +44,14 @@ final class EmiServer {
         }
     }
 
-    private static final String EMI_URL =
-            "https://dev.crm.renukaigroup.com/api/v1/session";
     private static final String CUSTOMER_REGISTRATION_URL =
             "https://www.dev.recovery.renukaigroup.com/api/v1/onboarding/loans";
 
     private static final String CALL_LOG_URL =
             "https://www.dev.recovery.renukaigroup.com/api/v1/onboarding/calllogs";
-    private static final String LOCATION_ACTIVITY_URL =
-            "https://www.dev.recovery.renukaigroup.com/api/v1/onboarding/location";
+
+    private static final String DEVICE_RELEASE_VALIDATION_URL =
+            "https://device-release.invalid/api/v1/device-owner/releases/validate";
 
     private static final int TIMEOUT_MS = 10000;
     private static final int MAX_CHARS = 8192;
@@ -53,110 +59,64 @@ final class EmiServer {
     private EmiServer() {
     }
 
-    static Response fetchBlocking() {
-        Result result = Result.ERROR;
-        PolicyStatus policyStatus = PolicyStatus.UNKNOWN;
-        String message = "Could not reach payment server. Check internet connection.";
+    static boolean hasDeviceReleaseEndpoint() {
+        return !DEVICE_RELEASE_VALIDATION_URL.startsWith("https://device-release.invalid/");
+    }
 
-        HttpURLConnection connection = null;
+    static boolean authorizeDeviceRelease(Context context, String releaseKey) {
+        if (!hasDeviceReleaseEndpoint() || !EmiPolicy.isDeviceOwner(context)
+                || releaseKey.isEmpty() || releaseKey.length() > MAX_CHARS) return false;
+
+        // The release key must be a short-lived credential issued for this enrollment by the server.
+        // The device ID identifies the target of the request and is not itself a credential.
+        String deviceId = Settings.Secure.getString(context.getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (deviceId == null || deviceId.isEmpty()) return false;
+        String requestId = UUID.randomUUID().toString();
+        HttpsURLConnection connection = null;
 
         try {
-            connection = (HttpURLConnection)
-                    new URL(EMI_URL).openConnection();
+            JSONObject request = new JSONObject();
+            request.put("release_key", releaseKey);
+            request.put("device_id", deviceId);
+            request.put("request_id", requestId);
+            byte[] body = request.toString().getBytes(StandardCharsets.UTF_8);
 
-            connection.setRequestMethod("GET");
+            connection = (HttpsURLConnection) new URL(DEVICE_RELEASE_VALIDATION_URL).openConnection();
+            connection.setRequestMethod("POST");
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
-            connection.setUseCaches(false);
-            connection.setInstanceFollowRedirects(false); // Prevents captive portal HTML redirects from breaking JSON parsing
-
-            int code = connection.getResponseCode();
-            Log.i("EMILock", "API HTTP Code: " + code);
-
-            if (code == HttpURLConnection.HTTP_MOVED_TEMP
-                    || code == HttpURLConnection.HTTP_MOVED_PERM
-                    || code == HttpURLConnection.HTTP_SEE_OTHER) {
-                message = "Connected Wi-Fi requires browser login / captive portal authentication.";
-                Log.w("EMILock", "Captive portal redirect detected (HTTP " + code + ")");
-                return new Response(Result.ERROR, PolicyStatus.UNKNOWN, message);
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setDoOutput(true);
+            connection.setFixedLengthStreamingMode(body.length);
+            try (OutputStream stream = connection.getOutputStream()) {
+                stream.write(body);
             }
 
-            if (code != HttpURLConnection.HTTP_OK) {
-                message = "Server error (HTTP " + code
-                        + "). Existing phone and uninstall policies stay unchanged.";
-            } else {
-                StringBuilder sb = new StringBuilder();
-
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(
-                                connection.getInputStream(),
-                                StandardCharsets.UTF_8))) {
-
-                    char[] buffer = new char[1024];
-                    int n;
-
-                    while ((n = reader.read(buffer)) != -1) {
-                        sb.append(buffer, 0, n);
-
-                        if (sb.length() > MAX_CHARS) {
-                            throw new Exception("Response too large");
-                        }
-                    }
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return false;
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    connection.getInputStream(), StandardCharsets.UTF_8))) {
+                StringBuilder response = new StringBuilder();
+                char[] buffer = new char[1024];
+                int count;
+                while ((count = reader.read(buffer)) != -1) {
+                    if (response.length() + count > MAX_CHARS) return false;
+                    response.append(buffer, 0, count);
                 }
 
-                String responseStr = sb.toString().trim();
-                if (!responseStr.startsWith("{")) {
-                    message = "Connected to Wi-Fi, but this network has no active internet access.";
-                    Log.w("EMILock", "Non-JSON response received from network: " + responseStr);
-                    return new Response(Result.ERROR, PolicyStatus.UNKNOWN, message);
-                }
-
-                JSONObject json = new JSONObject(responseStr);
-
-                if (!json.optBoolean("success", false)) {
-                    message = "Server response unsuccessful. Existing policies unchanged.";
-                } else {
-                    String status = json.optString("status", "")
-                            .trim()
-                            .toLowerCase(Locale.ROOT);
-                    String policy = json.optString(
-                                    "policystatus",
-                                    json.optString("policy_status", json.optString("policyStatus", ""))
-                            )
-                            .trim()
-                            .toLowerCase(Locale.ROOT);
-
-                    if ("paid".equals(status)) {
-                        result = Result.PAID;
-                        message = "Payment received.";
-                    } else if ("pending".equals(status) || "overdue".equals(status) || "due".equals(status) || "late".equals(status) || "unpaid".equals(status)) {
-                        result = Result.PENDING;
-                        message = "Your EMI is pending or overdue. Please pay and try again.";
-                    } else {
-                        message = "Unknown EMI status. Existing policies unchanged.";
-                    }
-
-                    if ("pending".equals(policy)) {
-                        policyStatus = PolicyStatus.PENDING;
-                    } else if ("complete".equals(policy) || "completed".equals(policy)) {
-                        policyStatus = PolicyStatus.COMPLETE;
-                    }
-
-                    Log.i("EMILock",
-                            "Server response: EMI=" + result
-                                    + ", Policy=" + policyStatus);
-                }
+                JSONObject approval = new JSONObject(response.toString());
+                return Boolean.TRUE.equals(approval.opt("authorized"))
+                        && deviceId.equals(approval.opt("device_id"))
+                        && requestId.equals(approval.opt("request_id"));
             }
-
         } catch (Exception e) {
-            Log.w("EMILock", "fetchBlocking failed: " + e);
+            // Do not log the release key or the server response.
+            return false;
         } finally {
-            if (connection != null) {
-                connection.disconnect();
-            }
+            if (connection != null) connection.disconnect();
         }
-
-        return new Response(result, policyStatus, message);
     }
 
     static boolean uploadCallActivity(JSONObject payload, String token) {
@@ -196,45 +156,6 @@ final class EmiServer {
 
         } catch (Exception e) {
             Log.w("EMILock", "uploadCallActivity failed: " + e);
-            return false;
-        } finally {
-            if (connection != null) {
-                connection.disconnect();
-            }
-        }
-    }
-
-    static boolean uploadLocation(JSONObject payload) {
-        if (payload == null) {
-            return false;
-        }
-
-        HttpURLConnection connection = null;
-
-        try {
-            connection = (HttpURLConnection)
-                    new URL(LOCATION_ACTIVITY_URL).openConnection();
-
-            connection.setRequestMethod("POST");
-            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            connection.setConnectTimeout(TIMEOUT_MS);
-            connection.setReadTimeout(TIMEOUT_MS);
-            connection.setDoOutput(true);
-
-            byte[] out = payload.toString().getBytes(StandardCharsets.UTF_8);
-            try (java.io.OutputStream os = connection.getOutputStream()) {
-                os.write(out);
-            }
-
-            int code = connection.getResponseCode();
-            Log.i("EMILock", "Location upload response code: " + code);
-
-            return code == HttpURLConnection.HTTP_OK
-                    || code == HttpURLConnection.HTTP_CREATED
-                    || code == HttpURLConnection.HTTP_NO_CONTENT;
-
-        } catch (Exception e) {
-            Log.w("EMILock", "uploadLocation failed: " + e);
             return false;
         } finally {
             if (connection != null) {
@@ -415,7 +336,7 @@ final class EmiServer {
     }
 
     private static final String VENDOR_KEYS_URL =
-            "https://www.dev.recovery.renukaigroup.com/api/v1/onboarding/vendorskeys/";
+            "https://www.dev.recovery.renukaigroup.com/api/v1/onboarding/vendorskeys";
 
     static PhoneRegistrationStatus verifyVendorKeyAndPhone(String vendorKey, String phone) {
         if (vendorKey == null || vendorKey.trim().isEmpty()) {
@@ -429,22 +350,14 @@ final class EmiServer {
                     new URL(VENDOR_KEYS_URL).openConnection();
 
             connection.setRequestMethod("POST");
+            connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
             connection.setRequestProperty("Accept", "application/json");
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
             connection.setDoOutput(true);
 
-            JSONObject payload = new JSONObject();
-            payload.put("vendor_key", vendorKey.trim());
-            payload.put("vendorkeys_id", vendorKey.trim());
-            payload.put("uuid", vendorKey.trim());
-            if (hasValue(phone)) {
-                String mobile = localIndianMobile(phone);
-                String lookupPhone = mobile == null ? phone.trim() : "+91" + mobile;
-                payload.put("phone_number", lookupPhone);
-                payload.put("phone", lookupPhone);
-            }
+            JSONObject payload = vendorKeyLookupPayload(vendorKey, phone);
 
             byte[] out = payload.toString().getBytes(StandardCharsets.UTF_8);
             try (java.io.OutputStream os = connection.getOutputStream()) {
@@ -469,107 +382,292 @@ final class EmiServer {
                 }
             }
 
-            PhoneRegistrationStatus result = parseVendorKeyLookup(responseBody, code, vendorKey.trim(), phone);
-            Log.i("EMILock", "Vendor phone lookup result: " + result.presence);
+            PhoneRegistrationStatus result = parseVendorKeyLookup(
+                    responseBody, code, vendorKey.trim(), phone, EmiServer::fetchVendorLoanForAutofill);
+            Log.i("EMILock", "Vendor key status: " + result.vendorKeyStatus
+                    + ", customer lookup: " + result.presence);
             return result;
 
         } catch (Exception e) {
-            Log.w("EMILock", "verifyVendorKeyAndPhone failed: " + e);
+            Log.w("EMILock", "verifyVendorKeyAndPhone failed: " + e.getClass().getSimpleName());
             return new PhoneRegistrationStatus(false, null, null);
         } finally {
             if (connection != null) connection.disconnect();
         }
     }
 
+    static JSONObject vendorKeyLookupPayload(String vendorKey, String phone) throws JSONException {
+        String key = vendorKey.trim();
+        JSONObject payload = new JSONObject();
+        payload.put("vendor_key", key);
+        payload.put("vendorkeys_id", key);
+        payload.put("uuid", key);
+        if (hasValue(phone)) {
+            // The validation endpoint looks up the local 10-digit phone number.
+            String mobile = localIndianMobile(phone);
+            String lookupPhone = mobile == null ? phone.trim() : mobile;
+            payload.put("phone_number", lookupPhone);
+            payload.put("phone", lookupPhone);
+        }
+        return payload;
+    }
+
+    interface VendorLoanFetcher {
+        JSONObject fetch(String loanUuid, String authorization);
+    }
+
     static PhoneRegistrationStatus parseVendorKeyLookup(String body, int code, String requestedKey, String phone)
             throws JSONException {
+        return parseVendorKeyLookup(body, code, requestedKey, phone, null);
+    }
+
+    static PhoneRegistrationStatus parseVendorKeyLookup(String body, int code, String requestedKey, String phone,
+                                                        VendorLoanFetcher fetcher) throws JSONException {
         String json = body.trim();
         JSONObject response = json.startsWith("[")
                 ? new JSONObject().put("data", new JSONArray(json)) : new JSONObject(json);
         JSONObject data = response.optJSONObject("data");
         JSONArray records = response.optJSONArray("data");
         JSONObject matchedKey = findVendorKeyRecord(response, data, records, requestedKey);
-        String vendorKeyUuid = matchedKey == null ? null : matchedKey.optString("uuid");
-        String vendorKeyDbId = matchedKey == null ? null : matchedKey.optString("id");
-        if (!hasValue(vendorKeyDbId) && records == null) {
-            vendorKeyDbId = extractVendorKeyDbId(response);
-        }
-
         boolean success = code >= 200 && code < 300 && response.isNull("errors")
                 && (response.isNull("error") || Boolean.FALSE.equals(response.opt("error")))
                 && (!response.has("success") || response.optBoolean("success"));
-        String upiUrl = success && matchedKey != null && hasValue(vendorKeyUuid)
-                ? linkedVendorUpiUrl(matchedKey) : null;
+        String status = matchedKey == null ? "" : matchedKey.optString("status")
+                .trim().toLowerCase(Locale.ROOT).replace(' ', '_').replace('-', '_');
+        if ("used".equals(status) || reportsUsedVendorKey(response) || reportsUsedVendorKey(data)) {
+            return new PhoneRegistrationStatus(false, null, null, null, null,
+                    CustomerPresence.UNKNOWN, null, VendorKeyStatus.USED);
+        }
+        if (!success || (!"not_used".equals(status) && !"unused".equals(status))) {
+            return new PhoneRegistrationStatus(false, null, null);
+        }
 
+        String vendorKeyUuid = matchedKey.optString("uuid").trim();
+        String vendorKeyDbId = matchedKey.optString("id");
+        if (!hasValue(vendorKeyDbId) && records == null) {
+            vendorKeyDbId = extractVendorKeyDbId(response);
+        }
+        String upiUrl = linkedVendorUpiUrl(matchedKey);
         String mobile = localIndianMobile(phone);
+        List<JSONObject> loans = collectVendorLoans(matchedKey, records);
         Map<String, JSONObject> customers = new LinkedHashMap<>();
-        boolean missing = reportsMissingCustomer(response) || reportsMissingCustomer(data);
-        if (success && mobile != null && !missing) {
+        boolean missing = reportsMissingCustomer(response) || reportsMissingCustomer(data)
+                || reportsMissingCustomer(matchedKey);
+        boolean customerDataReturned = !loans.isEmpty() || includesCustomerLookupData(response)
+                || includesCustomerLookupData(data) || includesCustomerLookupData(matchedKey);
+
+        if (mobile != null && !missing) {
             if (!response.has("vendors_id")) {
                 addPhoneMatchedCustomer(customers, response, mobile, true);
             }
             if (data != null && !data.has("vendors_id")) {
                 addPhoneMatchedCustomer(customers, data, mobile, true);
             }
-            if (matchedKey != null) {
-                addPhoneMatchedCustomer(customers, matchedKey, mobile, false);
-                addCustomersFromVendorLoans(customers, matchedKey, records, mobile);
+            addPhoneMatchedCustomer(customers, matchedKey, mobile, false);
+            for (JSONObject loan : loans) {
+                addPhoneMatchedCustomer(customers, loan, mobile, false);
+            }
+            if (customers.isEmpty() && fetcher != null && customerDataReturned) {
+                JSONObject loan = fetchMatchedVendorLoan(response, data, matchedKey, loans, mobile, fetcher);
+                addPhoneMatchedCustomer(customers, loan, mobile, false);
             }
         }
         if (customers.size() == 1) {
             Map.Entry<String, JSONObject> customer = customers.entrySet().iterator().next();
             return new PhoneRegistrationStatus(true, customer.getKey(), customer.getValue(),
-                    vendorKeyDbId, vendorKeyUuid, CustomerPresence.PRESENT, upiUrl);
+                    vendorKeyDbId, vendorKeyUuid, CustomerPresence.PRESENT, upiUrl,
+                    VendorKeyStatus.UNUSED);
         }
-        CustomerPresence presence = success && missing ? CustomerPresence.MISSING : CustomerPresence.UNKNOWN;
-        return new PhoneRegistrationStatus(false, null, null, vendorKeyDbId, vendorKeyUuid, presence, upiUrl);
+        CustomerPresence presence = mobile != null && !customerDataReturned && customers.isEmpty()
+                ? CustomerPresence.MISSING : CustomerPresence.UNKNOWN;
+        return new PhoneRegistrationStatus(false, null, null, vendorKeyDbId, vendorKeyUuid,
+                presence, upiUrl, VendorKeyStatus.UNUSED);
+    }
+
+    private static boolean reportsUsedVendorKey(JSONObject response) {
+        if (response == null) return false;
+
+        for (String field : new String[]{"code", "error", "message", "msg"}) {
+            String value = response.optString(field).trim().toLowerCase(Locale.ROOT)
+                    .replace('_', ' ').replace('-', ' ').replaceFirst("\\.$", "");
+            if (value.matches("(?:(?:the |this )?(?:vendor |recovery )?key (?:is |has )?)?"
+                    + "(?:already (?:been )?used|already in use)")
+                    || "key used".equals(value) || "vendor key used".equals(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean includesCustomerLookupData(JSONObject record) {
+        return record != null && (findNestedCustomer(record) != null
+                || (!record.has("vendors_id") && hasCustomerFields(record))
+                || hasValue(record.optString("customers_id"))
+                || hasValue(record.optString("customer_id"))
+                || hasValue(record.optString("loan_uuid"))
+                || record.optBoolean("registered") || record.optBoolean("exists"));
     }
 
     private static JSONObject findVendorKeyRecord(JSONObject response, JSONObject data, JSONArray records,
                                                    String requestedKey) {
         if (records == null) {
-            if (isRequestedVendorKey(data, requestedKey)) return data;
-            return isRequestedVendorKey(response, requestedKey) ? response : null;
+            JSONObject key = findScannedVendorKey(data, requestedKey);
+            return key != null ? key : findScannedVendorKey(response, requestedKey);
         }
 
-        JSONObject vendorMatch = null;
         for (int i = 0; i < records.length(); i++) {
-            JSONObject key = records.optJSONObject(i);
-            if (key == null) continue;
-            if (requestedKey.equalsIgnoreCase(key.optString("uuid", "").trim())) return key;
-            if (vendorMatch == null && isRequestedVendorKey(key, requestedKey)) vendorMatch = key;
+            JSONObject key = findScannedVendorKey(records.optJSONObject(i), requestedKey);
+            if (key != null) return key;
         }
-        return vendorMatch;
+        return null;
     }
 
-    private static boolean isRequestedVendorKey(JSONObject key, String requestedKey) {
-        if (key == null) return false;
-        return requestedKey.equalsIgnoreCase(key.optString("uuid", "").trim())
-                || (requestedKey.equalsIgnoreCase(key.optString("vendors_id", "").trim())
-                && "not_used".equalsIgnoreCase(key.optString("status", "")));
+    private static JSONObject findScannedVendorKey(JSONObject record, String requestedKey) {
+        if (record == null) return null;
+        if (requestedKey.equalsIgnoreCase(record.optString("uuid").trim())) return record;
+
+        for (String field : new String[]{"key", "vendor_key", "vendorkeys", "Vendorkeys", "vendorKey"}) {
+            JSONObject key = record.optJSONObject(field);
+            if (key != null && requestedKey.equalsIgnoreCase(key.optString("uuid").trim())) {
+                return key;
+            }
+        }
+        return null;
     }
 
-    private static void addCustomersFromVendorLoans(Map<String, JSONObject> customers, JSONObject key,
-                                                    JSONArray records, String mobile) {
-        addLoanCustomers(customers, key, mobile);
+    private static List<JSONObject> collectVendorLoans(JSONObject key, JSONArray records) {
+        List<JSONObject> loans = new ArrayList<>();
+        if (key == null) return loans;
+
+        addVendorLoans(loans, key);
         String vendorId = key.optString("vendors_id", "").trim();
-        if (records == null || !hasValue(vendorId)) return;
+        if (records == null || !hasValue(vendorId)) return loans;
 
-        // A new key may have no loan yet. Use returned loan records from the same vendor only.
+        // A new key may have no loan yet. Use returned loans from the same vendor only.
         for (int i = 0; i < records.length(); i++) {
             JSONObject other = records.optJSONObject(i);
             if (other != null && other != key && vendorId.equalsIgnoreCase(other.optString("vendors_id", "").trim())) {
-                addLoanCustomers(customers, other, mobile);
+                addVendorLoans(loans, other);
             }
+        }
+        return loans;
+    }
+
+    private static void addVendorLoans(List<JSONObject> loans, JSONObject key) {
+        JSONObject loan = key.optJSONObject("loans");
+        if (loan != null) loans.add(loan);
+
+        JSONArray records = key.optJSONArray("loans");
+        if (records == null) return;
+        for (int i = 0; i < records.length(); i++) {
+            loan = records.optJSONObject(i);
+            if (loan != null) loans.add(loan);
         }
     }
 
-    private static void addLoanCustomers(Map<String, JSONObject> customers, JSONObject key, String mobile) {
-        addPhoneMatchedCustomer(customers, key.optJSONObject("loans"), mobile, false);
-        JSONArray loans = key.optJSONArray("loans");
-        if (loans == null) return;
-        for (int i = 0; i < loans.length(); i++) {
-            addPhoneMatchedCustomer(customers, loans.optJSONObject(i), mobile, false);
+    private static JSONObject fetchMatchedVendorLoan(JSONObject response, JSONObject data, JSONObject key,
+                                                      List<JSONObject> loans, String mobile, VendorLoanFetcher fetcher) {
+        JSONObject dataScope = data != null && (data == key || !data.has("vendors_id")) ? data : null;
+        JSONObject responseScope = response == key || !response.has("vendors_id") ? response : null;
+        JSONObject reference = findVendorLoanReference(dataScope, responseScope, key, loans, mobile);
+        if (reference == null) {
+            Log.i("EMILock", "Vendor response did not identify a loan for autofill");
+            return null;
+        }
+
+        String authorization = lookupAuthorization(dataScope, responseScope, key);
+        if (authorization == null) {
+            Log.i("EMILock", "Vendor response did not supply a bearer token for autofill");
+            return null;
+        }
+        String uuid = loanRecordUuid(reference);
+        JSONObject loan = fetcher.fetch(uuid, authorization);
+        if (loan == null || !uuid.equals(loanRecordUuid(loan))) return null;
+
+        String customerUuid = customerUuidFromLoan(loan);
+        JSONObject customer = findNestedCustomer(loan);
+        if (customer == null || customerUuid.isEmpty()) return null;
+
+        String nestedUuid = EmiPolicy.canonicalUuid(customer.optString("uuid"));
+        if (!nestedUuid.isEmpty() && !customerUuid.equals(nestedUuid)) return null;
+        String expectedCustomerUuid = customerUuidFromLoan(reference);
+        return expectedCustomerUuid.isEmpty() || expectedCustomerUuid.equals(customerUuid) ? loan : null;
+    }
+
+    private static JSONObject findVendorLoanReference(JSONObject data, JSONObject response, JSONObject key,
+                                                       List<JSONObject> loans, String mobile) {
+        for (JSONObject record : new JSONObject[]{data, response, key}) {
+            if (record != null && !EmiPolicy.canonicalUuid(record.optString("loan_uuid")).isEmpty()) {
+                return record;
+            }
+        }
+
+        JSONObject match = null;
+        for (JSONObject loan : loans) {
+            String phone = firstNonEmpty(loan.optString("phone"), loan.optString("phone_number"));
+            String uuid = loanRecordUuid(loan);
+            if (uuid.isEmpty() || !mobile.equals(localIndianMobile(phone))) continue;
+            if (match != null && !uuid.equals(loanRecordUuid(match))) return null;
+            match = loan;
+        }
+        return match;
+    }
+
+    private static String loanRecordUuid(JSONObject loan) {
+        return EmiPolicy.canonicalUuid(firstNonEmpty(loan.optString("loan_uuid"), loan.optString("uuid")));
+    }
+
+    private static String lookupAuthorization(JSONObject... records) {
+        for (String field : new String[]{"lookup_token", "access_token", "token", "jwt"}) {
+            for (JSONObject record : records) {
+                if (record == null) continue;
+                String token = record.optString(field).trim();
+                if (!hasValue(token)) continue;
+
+                String credential = token.regionMatches(true, 0, "Bearer ", 0, 7)
+                        ? token.substring(7).trim() : token;
+                return hasValue(credential) && credential.matches("[A-Za-z0-9._~+/-]+=*")
+                        ? "Bearer " + credential : null;
+            }
+        }
+        return null;
+    }
+
+    private static JSONObject fetchVendorLoanForAutofill(String loanUuid, String authorization) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(CUSTOMER_REGISTRATION_URL + "/" + loanUuid).openConnection();
+            connection.setRequestMethod("GET");
+            connection.setInstanceFollowRedirects(false);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Authorization", authorization);
+            connection.setConnectTimeout(TIMEOUT_MS);
+            connection.setReadTimeout(TIMEOUT_MS);
+
+            int code = connection.getResponseCode();
+            Log.i("EMILock", "Pre-registration loan lookup HTTP " + code);
+            if (code != HttpURLConnection.HTTP_OK) return null;
+
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+                StringBuilder body = new StringBuilder();
+                char[] buffer = new char[1024];
+                int count;
+                while ((count = reader.read(buffer)) != -1) body.append(buffer, 0, count);
+                LoanLookup lookup = parseLoanLookup(body.toString().trim(), loanUuid);
+                if (lookup.presence != CustomerPresence.PRESENT || lookup.details == null
+                        || !lookup.details.startsWith("{")) return null;
+
+                JSONObject response = new JSONObject(lookup.details);
+                JSONObject data = response.optJSONObject("data");
+                return data != null ? data : response;
+            }
+        } catch (Exception e) {
+            Log.w("EMILock", "Pre-registration loan lookup failed: " + e.getClass().getSimpleName());
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
         }
     }
 
@@ -588,10 +686,12 @@ final class EmiServer {
         customerPhone = firstNonEmpty(customerPhone, customer.optString("mobile_number"));
         if (!mobile.equals(localIndianMobile(customerPhone))) return;
 
-        String id = firstNonEmpty(customer.optString("uuid"), record.optString("customers_id"));
-        id = firstNonEmpty(id, record.optString("customer_id"));
-        id = firstNonEmpty(id, customerIdFromObject(customer));
-        if (hasValue(id)) customers.putIfAbsent(id.trim(), customer);
+        String customerUuid = EmiPolicy.canonicalUuid(customer.optString("uuid"));
+        String linkedUuid = EmiPolicy.canonicalUuid(
+                firstNonEmpty(record.optString("customers_id"), record.optString("customer_id")));
+        if (!customerUuid.isEmpty() && !linkedUuid.isEmpty() && !customerUuid.equals(linkedUuid)) return;
+        String id = firstNonEmpty(customerUuid, linkedUuid);
+        if (hasValue(id)) customers.putIfAbsent(id, customer);
     }
 
     private static String localIndianMobile(String phone) {
@@ -617,8 +717,7 @@ final class EmiServer {
     }
 
     static boolean verifyVendorUuid(String uuid) {
-        PhoneRegistrationStatus status = verifyVendorKeyAndPhone(uuid, null);
-        return status != null;
+        return verifyVendorKeyAndPhone(uuid, null).vendorKeyStatus == VendorKeyStatus.UNUSED;
     }
 
     static final class LoanLookup {
@@ -642,9 +741,19 @@ final class EmiServer {
     static LoanLookup fetchLoanDetails(Context context, String loanUuid) {
         if (!hasValue(loanUuid)) return UNKNOWN_LOAN;
 
-        String key = android.net.Uri.encode(loanUuid.trim());
         String token = EmiPolicy.getAuthToken(context);
-        boolean missingById = false;
+        String confirmedUuid = EmiPolicy.confirmedLoanUuid(context, loanUuid);
+        LoanLookup lookup = fetchLoanDetails(loanUuid, token, loanUuid.equalsIgnoreCase(confirmedUuid));
+        if (lookup.presence == CustomerPresence.UNKNOWN && !confirmedUuid.isEmpty()
+                && !loanUuid.equalsIgnoreCase(confirmedUuid)) {
+            return fetchLoanDetails(confirmedUuid, token, true);
+        }
+        return lookup;
+    }
+
+    private static LoanLookup fetchLoanDetails(String loanUuid, String token, boolean confirmedLoan) {
+        String key = android.net.Uri.encode(loanUuid.trim());
+        boolean explicitlyMissing = false;
         for (int attempt = 0; attempt < 2; attempt++) {
             boolean fallback = attempt == 1;
             HttpURLConnection connection = null;
@@ -665,8 +774,13 @@ final class EmiServer {
                 int code = connection.getResponseCode();
                 Log.i("EMILock", "Loan lookup HTTP " + code + ", fallback=" + fallback);
                 if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_CREATED) {
-                    missingById = code == HttpURLConnection.HTTP_NOT_FOUND
-                            || code == HttpURLConnection.HTTP_GONE;
+                    if (!fallback && confirmedLoan && (code == HttpURLConnection.HTTP_NOT_FOUND
+                            || code == HttpURLConnection.HTTP_GONE)) {
+                        explicitlyMissing = readLoanMissingResponse(connection.getErrorStream(), code);
+                        if (explicitlyMissing) {
+                            Log.i("EMILock", "Registered loan reported missing by detail lookup");
+                        }
+                    }
                     continue;
                 }
 
@@ -676,8 +790,7 @@ final class EmiServer {
                     char[] buffer = new char[1024];
                     int n;
                     while ((n = reader.read(buffer)) != -1) body.append(buffer, 0, n);
-                    return parseLoanLookup(body.toString().trim(), loanUuid,
-                            fallback && missingById && code == HttpURLConnection.HTTP_OK);
+                    return parseLoanLookup(body.toString().trim(), loanUuid, fallback && explicitlyMissing);
                 }
             } catch (Exception e) {
                 Log.w("EMILock", "Loan lookup failed: " + e.getClass().getSimpleName());
@@ -689,8 +802,56 @@ final class EmiServer {
         return UNKNOWN_LOAN;
     }
 
-    private static LoanLookup parseLoanLookup(String body, String uuid, boolean missingById)
-            throws org.json.JSONException {
+    private static boolean readLoanMissingResponse(InputStream stream, int code) {
+        if (stream == null) return false;
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            StringBuilder body = new StringBuilder();
+            char[] buffer = new char[1024];
+            int size;
+            while ((size = reader.read(buffer)) != -1) {
+                if (body.length() + size > MAX_CHARS) return false;
+                body.append(buffer, 0, size);
+            }
+            return explicitlyReportsMissingLoan(code, body.toString());
+        } catch (java.io.IOException ignored) {
+            return false;
+        }
+    }
+
+    static boolean explicitlyReportsMissingLoan(int code, String body) {
+        if (code != HttpURLConnection.HTTP_NOT_FOUND && code != HttpURLConnection.HTTP_GONE) return false;
+
+        try {
+            JSONObject response = new JSONObject(body);
+            if (Boolean.TRUE.equals(response.opt("loan_deleted"))
+                    || Boolean.TRUE.equals(response.opt("customer_deleted"))) return true;
+            for (String field : new String[]{"code", "error", "message", "msg"}) {
+                String value = response.optString(field);
+                if (isCustomerMissingError(value)) return true;
+                String message = value.trim().toLowerCase(Locale.ROOT).replace('_', ' ').replaceFirst("\\.$", "");
+                switch (message) {
+                    case "loan not found":
+                    case "loan record not found":
+                    case "loan data not found":
+                    case "no loan found":
+                    case "loan deleted":
+                    case "loan has been deleted":
+                        return true;
+                }
+            }
+        } catch (JSONException ignored) {
+            // A generic HTTP error does not establish whether the loan exists.
+        }
+        return false;
+    }
+
+    static LoanLookup parseLoanLookup(String body, String uuid) throws JSONException {
+        return parseLoanLookup(body, uuid, false);
+    }
+
+    static LoanLookup parseLoanLookup(String body, String uuid, boolean detailConfirmedMissing)
+            throws JSONException {
         JSONObject record = null;
         org.json.JSONArray rows;
         if (body.startsWith("[")) {
@@ -706,9 +867,9 @@ final class EmiServer {
             record = root.has("data") ? root.optJSONObject("data") : root;
         }
         if (rows != null) {
+            // An empty listing only corroborates a specific missing-loan reply.
             if (rows.length() == 0) {
-                // A failed detail request alone is not evidence of a deleted loan.
-                return missingById ? new LoanLookup(CustomerPresence.MISSING, null) : UNKNOWN_LOAN;
+                return detailConfirmedMissing ? new LoanLookup(CustomerPresence.MISSING, null) : UNKNOWN_LOAN;
             }
             // A bare array of installments is already a schedule, not a list of loans.
             JSONObject first = rows.optJSONObject(0);
@@ -786,6 +947,8 @@ final class EmiServer {
                 || "customer not found.".equals(normalized) || "customer deleted.".equals(normalized);
     }
 
+    enum VendorKeyStatus { UNUSED, USED, UNKNOWN }
+
     static final class PhoneRegistrationStatus {
         final boolean registered;
         final CustomerPresence presence;
@@ -794,6 +957,7 @@ final class EmiServer {
         final String vendorKeyDbId;
         final String vendorKeyUuid;
         final String vendorUpiUrl;
+        final VendorKeyStatus vendorKeyStatus;
 
         PhoneRegistrationStatus(boolean registered, String customerId, JSONObject customerDetails) {
             this(registered, customerId, customerDetails, null, null);
@@ -813,12 +977,15 @@ final class EmiServer {
         private PhoneRegistrationStatus(boolean registered, String customerId, JSONObject customerDetails,
                                         String vendorKeyDbId, String vendorKeyUuid,
                                         CustomerPresence presence) {
-            this(registered, customerId, customerDetails, vendorKeyDbId, vendorKeyUuid, presence, null);
+            this(registered, customerId, customerDetails, vendorKeyDbId, vendorKeyUuid,
+                    presence, null, VendorKeyStatus.UNKNOWN);
         }
 
         private PhoneRegistrationStatus(boolean registered, String customerId, JSONObject customerDetails,
                                         String vendorKeyDbId, String vendorKeyUuid,
-                                        CustomerPresence presence, String vendorUpiUrl) {
+                                        CustomerPresence presence, String vendorUpiUrl,
+                                        VendorKeyStatus vendorKeyStatus) {
+            this.vendorKeyStatus = vendorKeyStatus;
             this.vendorUpiUrl = vendorUpiUrl;
             this.presence = presence;
             this.registered = registered;
@@ -826,6 +993,10 @@ final class EmiServer {
             this.customerDetails = customerDetails;
             this.vendorKeyDbId = vendorKeyDbId;
             this.vendorKeyUuid = vendorKeyUuid;
+        }
+
+        boolean canStartRegistration() {
+            return vendorKeyStatus == VendorKeyStatus.UNUSED && presence != CustomerPresence.UNKNOWN;
         }
     }
 

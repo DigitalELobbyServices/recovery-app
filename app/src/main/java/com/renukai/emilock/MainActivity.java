@@ -39,7 +39,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         currentActivity = new java.lang.ref.WeakReference<>(this);
-        setContentView(R.layout.activity_main);
+        RecoveryGuardHeader.setContentView(this, R.layout.activity_main);
 
         vendorScanLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -122,9 +122,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (redirectIfPending()) {
-            return;
-        }
+        EmiSync.evaluateIndividualEmis(this);
         EmiPolicy.enforceUninstallProtection(this);
         EmiForegroundService.start(this);
         EmiPoller.start(this, this);
@@ -162,25 +160,6 @@ public class MainActivity extends AppCompatActivity {
         tvLastCheckTime.setText("Last API Check: " + lastCheck);
     }
 
-    private boolean redirectIfPending() {
-        if (EmiPolicy.isRegistered(this)) {
-            EmiSync.evaluateIndividualEmis(this);
-            return false;
-        }
-        if (EmiPolicy.isPending(this) && !EmiPolicy.isReleased(this)) {
-            if (LockActivity.isShowing()) {
-                finish();
-                return true;
-            }
-            Intent intent = new Intent(this, LockActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-            return true;
-        }
-        return false;
-    }
-
     @Override
     protected void onPause() {
         EmiPoller.stop(this);
@@ -193,26 +172,8 @@ public class MainActivity extends AppCompatActivity {
         tvStatus.setTextColor(Color.BLACK);
         EmiSync.checkNow(this, (result, message) -> {
             try {
-                if (result == EmiServer.Result.PENDING) {
-                    tvStatus.setText(
-                            getString(R.string.status_pending)
-                                    + "\n\n"
-                                    + getString(R.string.status_pending_message)
-                    );
-                    tvStatus.setTextColor(Color.RED);
-                } else if (result == EmiServer.Result.PAID) {
-                    tvStatus.setText(
-                            getString(R.string.status_paid)
-                                    + "\n\n"
-                                    + getString(R.string.status_paid_message)
-                    );
-                    tvStatus.setTextColor(Color.rgb(0, 128, 0));
-                } else {
-                    tvStatus.setText(
-                            getString(R.string.status_error, message)
-                    );
-                    tvStatus.setTextColor(Color.RED);
-                }
+                tvStatus.setText(message);
+                tvStatus.setTextColor(result == EmiServer.Result.PAID ? Color.rgb(0, 128, 0) : Color.RED);
                 updateDashboardUI();
             } finally {
                 btnCheck.setEnabled(true);
@@ -240,6 +201,7 @@ public class MainActivity extends AppCompatActivity {
                     LockActivity.class
             );
 
+            intent.putExtra(LockActivity.EXTRA_LOCAL_LOCK_TEST, true);
             startActivity(intent);
 
         } else if (status.equalsIgnoreCase("paid")) {
@@ -250,7 +212,7 @@ public class MainActivity extends AppCompatActivity {
             EmiPolicy.enforceUninstallProtection(this);
 
             if (LockActivity.isShowing()) {
-                LockActivity.requestUnlockIfShowing(false);
+                LockActivity.requestUnlockIfShowing();
             }
 
             tvStatus.setText(

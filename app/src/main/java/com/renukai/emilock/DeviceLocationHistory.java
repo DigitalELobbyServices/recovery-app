@@ -24,16 +24,6 @@ public final class DeviceLocationHistory {
     private static final String TAG = "EMILock";
     private static final String PREFS = "location_activity_prefs";
     private static final String KEY_ENABLED = "location_tracking_enabled";
-    private static final String KEY_LAST_LAT = "last_reported_lat";
-    private static final String KEY_LAST_LNG = "last_reported_lng";
-    private static final String KEY_LAST_TIME = "last_reported_time";
-
-    private static final float MIN_DISTANCE_METERS = 50.0f; // 50 meters movement threshold
-    private static final long MIN_TIME_INTERVAL_MS = 5 * 60 * 1000L; // 5 minutes threshold
-
-    public interface Uploader {
-        boolean upload(JSONObject payload);
-    }
 
     private DeviceLocationHistory() {}
 
@@ -101,56 +91,6 @@ public final class DeviceLocationHistory {
             payload.put("latitude", String.format(Locale.US, "%.7f", location.getLatitude()));
             payload.put("longitude", String.format(Locale.US, "%.7f", location.getLongitude()));
         }
-    }
-
-    public static boolean reportIfChanged(Context context) {
-        return reportIfChanged(context, EmiServer::uploadLocation);
-    }
-
-    public static boolean reportIfChanged(Context context, Uploader uploader) {
-        if (uploader == null) {
-            return false;
-        }
-        Location location = getLastKnownLocation(context);
-        if (location == null) {
-            return false;
-        }
-
-        SharedPreferences prefs = prefs(context);
-        long lastTime = prefs.getLong(KEY_LAST_TIME, 0L);
-        float lastLat = prefs.getFloat(KEY_LAST_LAT, 0.0f);
-        float lastLng = prefs.getFloat(KEY_LAST_LNG, 0.0f);
-
-        float[] results = new float[1];
-        Location.distanceBetween(lastLat, lastLng, location.getLatitude(), location.getLongitude(), results);
-        float distanceMeters = results[0];
-        long timeDiff = location.getTime() - lastTime;
-
-        if (lastTime > 0 && distanceMeters < MIN_DISTANCE_METERS && timeDiff < MIN_TIME_INTERVAL_MS) {
-            return false;
-        }
-
-        JSONObject payload = new JSONObject();
-        try {
-            payload.put("latitude", location.getLatitude());
-            payload.put("longitude", location.getLongitude());
-            payload.put("accuracy", location.getAccuracy());
-            payload.put("provider", location.getProvider());
-            payload.put("timestamp", location.getTime());
-            payload.put("reported_at", System.currentTimeMillis());
-        } catch (JSONException e) {
-            return false;
-        }
-
-        boolean accepted = uploader.upload(payload);
-        if (accepted) {
-            prefs.edit()
-                    .putLong(KEY_LAST_TIME, location.getTime())
-                    .putFloat(KEY_LAST_LAT, (float) location.getLatitude())
-                    .putFloat(KEY_LAST_LNG, (float) location.getLongitude())
-                    .apply();
-        }
-        return accepted;
     }
 
     private static SharedPreferences prefs(Context context) {

@@ -32,7 +32,7 @@ public class WelcomeActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_welcome);
+        RecoveryGuardHeader.setContentView(this, R.layout.activity_welcome);
         setupCarousel();
 
         findViewById(R.id.btnScanActivate).setOnClickListener(v -> {
@@ -40,6 +40,12 @@ public class WelcomeActivity extends AppCompatActivity {
                 startActivity(new Intent(this, RecoveryKeyScanActivity.class));
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        RecoveryKeyScanActivity.bindDeviceReleaseButton(this);
     }
 
     private void setupCarousel() {

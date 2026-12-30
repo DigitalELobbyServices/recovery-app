@@ -27,6 +27,7 @@ public class SplashActivity extends AppCompatActivity {
         setContentView(R.layout.activity_splash);
 
         tvSplashStatus = findViewById(R.id.tvSplashStatus);
+        EmiPushNotificationService.createChannel(this);
 
         EmiPolicy.enforceUninstallProtection(this);
         EmiPolicy.grantRequiredPermissions(this);

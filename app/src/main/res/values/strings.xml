@@ -24,6 +24,17 @@
 <!--    <string name="privacy_consent">Privacy &amp; Consent</string>-->
     <string name="vertical_separator">|</string>
     <string name="scan_recovery_key_title">Scan Recovery Key QR</string>
+    <string name="scan_device_release_qr">Scan Release QR</string>
+    <string name="align_device_release_qr">Scan a release QR code issued by support for this device.</string>
+    <string name="device_release_camera_permission">Allow camera access to scan the release QR code.</string>
+    <string name="device_release_confirm_title">Remove device management?</string>
+    <string name="device_release_confirm_message">Recovery Guard will ask the server to authorize removal of management from this phone.</string>
+    <string name="device_release_confirm_button">Verify and release</string>
+    <string name="device_release_verifying">Verifying the release code…</string>
+    <string name="device_release_not_configured">Release QR verification is not configured yet.</string>
+    <string name="device_release_not_authorized">The release could not be authorized for this device.</string>
+    <string name="device_release_failed">Android could not remove device management. Contact support.</string>
+    <string name="device_release_complete">Device management was removed.</string>
     <string name="scan_loan_qr">Scan Loan QR</string>
     <string name="align_recovery_key_qr">Align the Recovery Key QR within the frame</string>
     <string name="align_loan_qr">Align the Loan QR within the frame</string>
@@ -47,6 +58,7 @@
     <string name="registration_not_connected">Registration service is not connected yet.</string>
     <string name="submit_device_details">Continue to loan registration</string>
     <string name="uuid_hint">Generated registration UUID</string>
+    <string name="finance_by_renukai">Finance by Renukai</string>
     <string name="terms_and_conditions">I agree to the terms and conditions *</string>
     <string name="submit_registration">Submit</string>
     <string name="next_step">Next: Finance Details</string>
@@ -110,6 +122,9 @@
     <string name="verifying_vendor_key">Verifying vendor key...</string>
     <string name="vendor_key_verified">Vendor key verified successfully!</string>
     <string name="vendor_key_invalid">Invalid vendor key. Please try again.</string>
+    <string name="registration_vendor_key_check_failed">The server couldn’t confirm that this vendor key is valid and unused.</string>
+    <string name="registration_customer_lookup_failed">The vendor key is valid. We couldn’t verify the customer details.</string>
+    <string name="scan_another_vendor_key">Scan another key</string>
     <string name="upload_qr_image">Upload QR Image (PNG/JPG)</string>
     <string name="processing_qr_image">Processing QR image...</string>
     <string name="no_qr_found_in_image">No valid QR code found in selected image</string>
@@ -147,12 +162,17 @@
     <string name="no_internet_message">An active internet connection is required to proceed. Please turn on Wi-Fi or mobile data and try again.</string>
     <string name="retry">Retry</string>
     <string name="connecting">Connecting to network...</string>
-    <string name="profile_title">Customer Profile</string>
+    <string name="profile_title"><u>Customer Profile</u></string>
     <string name="profile_loan_details">Loan Details</string>
     <string name="profile_section_expanded">Expanded</string>
     <string name="profile_section_collapsed">Collapsed</string>
     <string name="emi_schedule_title">EMI Schedule</string>
+    <string name="emi_push_channel_id" translatable="false">emi_alerts</string>
+    <string name="emi_push_channel_name">EMI alerts</string>
+    <string name="emi_push_default_body">Open Recovery Guard to check your EMI schedule.</string>
     <string name="emi_schedule_unavailable">EMI schedule is not available yet.</string>
+    <string name="emi_registration_required">Register a loan before checking EMI status.</string>
+    <string name="emi_no_overdue_installments">There are no overdue EMIs.</string>
     <string name="emi_schedule_summary">Paid: %1$d of %2$d  •  Remaining: %3$d</string>
     <string name="emi_payment_order_warning">A later EMI is marked paid while an earlier EMI is still outstanding. If the next refresh still shows this, contact your finance provider.</string>
     <string name="emi_column_number">EMI No.</string>
@@ -164,7 +184,9 @@
     <string name="next_emi_due">Next EMI Due Date</string>
     <string name="profile_next_due_emi">Next due EMI %1$s · %2$s</string>
     <string name="remaining_amount">Remaining Amount</string>
-    <string name="emi_payment_lock_subtitle">कृपया आपली EMI भरा — Device Locked आहे</string>
+    <string name="emi_payment_lock_subtitle">Please pay your EMI. Your device is locked.</string>
+    <string name="lock_connect_to_internet">Connect to Internet</string>
+    <string name="lock_internet_settings_unavailable">Internet settings are unavailable from this screen on this device. Contact your finance provider for help reconnecting.</string>
     <string name="emi_grace_reminder_deadline">An EMI is overdue. Please pay before %1$s to avoid the payment lock.</string>
     <string name="emi_grace_reminder_no_deadline">An EMI is overdue. Check your payment status or contact support for the due date.</string>
     <string name="emi_payment_overdue_heading">Overdue installments</string>

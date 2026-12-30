@@ -2,13 +2,18 @@ package com.renukai.emilock;
 
 import android.app.ActivityManager;
 import android.app.admin.DevicePolicyManager;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -21,6 +26,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.lang.ref.WeakReference;
@@ -29,9 +35,10 @@ import java.util.Locale;
 
 public class LockActivity extends AppCompatActivity {
 
+    static final String EXTRA_LOCAL_LOCK_TEST = "local_lock_test";
+
     private static final String TAG = "EMILock";
     private static final long CHECK_UI_TIMEOUT_MS = 20_000L;
-    private static final long UNLOCK_UI_TIMEOUT_MS = 3_000L;
 
     private static volatile WeakReference<LockActivity> current;
 
@@ -68,7 +75,7 @@ public class LockActivity extends AppCompatActivity {
         return a != null && !a.isFinishing() && !a.isDestroyed();
     }
 
-    static boolean requestUnlockIfShowing(boolean finalRelease) {
+    static boolean requestUnlockIfShowing() {
 
         WeakReference<LockActivity> ref = current;
         final LockActivity a = ref == null ? null : ref.get();
@@ -77,9 +84,7 @@ public class LockActivity extends AppCompatActivity {
             return false;
         }
 
-        new Handler(Looper.getMainLooper()).post(
-                () -> a.unlockNow(finalRelease)
-        );
+        new Handler(Looper.getMainLooper()).post(a::unlockNow);
 
         return true;
     }
@@ -103,6 +108,7 @@ public class LockActivity extends AppCompatActivity {
         progressChecking = findViewById(R.id.progressChecking);
 
         btnCheckPayment.setOnClickListener(v -> checkPayment());
+        findViewById(R.id.btnConnectToInternet).setOnClickListener(v -> openInternetSettings());
         btnGraceBack.setOnClickListener(v -> dismissGraceReminder());
 
         EmiForegroundService.start(this);
@@ -151,6 +157,40 @@ public class LockActivity extends AppCompatActivity {
         }
     }
 
+    private void openInternetSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && launchSystemSettings(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) {
+            return;
+        }
+        if (lockState() == ActivityManager.LOCK_TASK_MODE_NONE
+                && launchSystemSettings(Settings.ACTION_WIRELESS_SETTINGS)) {
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.lock_connect_to_internet)
+                .setMessage(R.string.lock_internet_settings_unavailable)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private boolean launchSystemSettings(String action) {
+        Intent intent = new Intent(action);
+        ResolveInfo settings = getPackageManager().resolveActivity(intent,
+                PackageManager.MATCH_DEFAULT_ONLY | PackageManager.MATCH_SYSTEM_ONLY);
+        if (settings == null || settings.activityInfo == null || !settings.activityInfo.exported) {
+            return false;
+        }
+        intent.setClassName(settings.activityInfo.packageName, settings.activityInfo.name);
+        try {
+            startActivity(intent);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Log.w(TAG, "Could not open the internet settings from the payment screen", e);
+            return false;
+        }
+    }
+
     private void checkPayment() {
         showInstallmentPayment(EmiPolicy.assessInstallments(this), true);
         btnCheckPayment.setEnabled(false);
@@ -186,32 +226,7 @@ public class LockActivity extends AppCompatActivity {
                 return;
             }
 
-            if (result == EmiServer.Result.PAID && EmiPolicy.hasServerSchedule(this)) {
-                tvPaymentMessage.setText(
-                        "Payment received. Checking remaining overdue installments..."
-                );
-            } else if (result == EmiServer.Result.PAID) {
-                String unlockingMessage = "Payment confirmed. Unlocking...";
-                tvPaymentMessage.setText(unlockingMessage);
-
-                mainHandler.postDelayed(() -> {
-                    if (!isFinishing()
-                            && !isDestroyed()
-                            && !unlocking
-                            && unlockingMessage.contentEquals(
-                                    tvPaymentMessage.getText()
-                            )) {
-                        tvPaymentMessage.setText(
-                                "Payment was confirmed, but unlocking did not finish. "
-                                        + "Management protections were not bypassed. "
-                                        + "Please retry or contact support."
-                        );
-                        btnCheckPayment.setEnabled(true);
-                    }
-                }, UNLOCK_UI_TIMEOUT_MS);
-            } else {
-                tvPaymentMessage.setText(message);
-            }
+            tvPaymentMessage.setText(message);
 
             if (!unlocking && !isFinishing() && !isDestroyed()) {
                 btnCheckPayment.setEnabled(true);
@@ -219,9 +234,13 @@ public class LockActivity extends AppCompatActivity {
         });
     }
 
-    private void unlockNow(boolean finalRelease) {
+    private void unlockNow() {
 
         if (unlocking || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (EmiPolicy.isReleased(this)) {
+            finishAfterPolicyRelease();
             return;
         }
 
@@ -238,30 +257,17 @@ public class LockActivity extends AppCompatActivity {
 
         unlocking = true;
 
-        if (finalRelease) {
-
-            boolean released = EmiPolicy.releaseLock(this);
-
-            if (!released) {
-                showUnlockFailure(
-                        "Final policy release failed. Device remains locked."
-                );
-                return;
-            }
-
-            Log.w(TAG, "Final policy release completed");
-
-        } else {
-
-            EmiPolicy.setPending(this, false);
-            EmiPolicy.setReleased(this, false);
-            EmiPolicy.enforceUninstallProtection(this);
-
-            Log.w(TAG, "Phone unlocked; management protection retained");
-        }
+        EmiPolicy.setPending(this, false);
+        EmiPolicy.enforceUninstallProtection(this);
+        Log.w(TAG, "Phone unlocked; management protection retained");
 
         stopLockTaskSafely();
 
+        finish();
+    }
+
+    void finishAfterPolicyRelease() {
+        stopLockTaskSafely();
         finish();
     }
 
@@ -293,15 +299,21 @@ public class LockActivity extends AppCompatActivity {
         super.onResume();
 
         if (EmiPolicy.isReleased(this)) {
-            stopLockTaskSafely();
-            finish();
+            finishAfterPolicyRelease();
+            return;
+        }
+
+        boolean localLockTest = isUnregisteredLockTest();
+        if (!EmiPolicy.isRegistered(this) && !localLockTest) {
+            finishAfterPolicyRelease();
             return;
         }
 
         resumed = true;
+        RecoveryKeyScanActivity.bindDeviceReleaseButton(this);
         EmiGracePeriod.Assessment assessment = EmiPolicy.assessInstallments(this);
         boolean installmentLock = assessment.phase == EmiGracePeriod.Phase.ENFORCE;
-        boolean allowSavedLock = !EmiPolicy.isRegistered(this) || !assessment.protectsAccess();
+        boolean allowSavedLock = !assessment.protectsAccess();
         boolean savedLock = allowSavedLock && (EmiPolicy.isPending(this) || OfflineProtection.isLocked(this));
         if (assessment.phase == EmiGracePeriod.Phase.REMINDER) {
             showGraceReminder(assessment);
@@ -310,6 +322,7 @@ public class LockActivity extends AppCompatActivity {
                 EmiPolicy.enterPending(this);
             }
             showEnforcedMode();
+            if (localLockTest) btnGraceBack.setVisibility(View.VISIBLE);
             enableLockTask();
         } else {
             if (lockState() != ActivityManager.LOCK_TASK_MODE_NONE) stopLockTaskSafely();
@@ -373,7 +386,19 @@ public class LockActivity extends AppCompatActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
+    private boolean isUnregisteredLockTest() {
+        return !EmiPolicy.isRegistered(this)
+                && (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                && getIntent().getBooleanExtra(EXTRA_LOCAL_LOCK_TEST, false);
+    }
+
     private void dismissGraceReminder() {
+        if (isUnregisteredLockTest()) {
+            EmiPolicy.setPending(this, false);
+            finishAfterPolicyRelease();
+            return;
+        }
+
         if (!graceMode) return;
         EmiGracePeriod.Assessment assessment = EmiPolicy.assessInstallments(this);
         if (assessment.phase == EmiGracePeriod.Phase.ENFORCE) {

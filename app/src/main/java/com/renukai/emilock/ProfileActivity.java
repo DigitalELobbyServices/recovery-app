@@ -1,6 +1,10 @@
 package com.renukai.emilock;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -33,6 +37,8 @@ public class ProfileActivity extends AppCompatActivity {
 
     static final String EXTRA_NEW_REGISTRATION = "new_registration";
     private static final String STATE_COLLAPSED_SECTIONS = "collapsed_sections";
+    private static final String PREF_NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested";
+    private static final int REQUEST_NOTIFICATION_PERMISSION = 101;
     private static WeakReference<ProfileActivity> instanceRef;
 
     private final ArrayList<Integer> collapsedSections = new ArrayList<>(3);
@@ -106,6 +112,7 @@ public class ProfileActivity extends AppCompatActivity {
                 redirectToWelcome();
                 return;
             }
+            RecoveryKeyScanActivity.bindDeviceReleaseButton(this);
             loadProfileData();
             loadEmiSchedule();
         });
@@ -120,13 +127,28 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void showProfile() {
         if (!profileVisible) {
-            setContentView(R.layout.activity_profile);
+            RecoveryGuardHeader.setContentView(this, R.layout.activity_profile);
             setupSection(R.id.headerCustomerDetails, R.id.contentCustomerDetails);
             setupSection(R.id.headerLoanDetails, R.id.contentLoanDetails);
             setupSection(R.id.headerEmiSchedule, R.id.contentEmiSchedule);
             profileVisible = true;
+            requestNotificationPermissionIfNeeded();
         }
         refreshProfileUI();
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || EmiPolicy.isDeviceOwner(this)
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED) return;
+
+        SharedPreferences preferences = getPreferences(MODE_PRIVATE);
+        if (preferences.getBoolean(PREF_NOTIFICATION_PERMISSION_REQUESTED, false)) return;
+
+        preferences.edit().putBoolean(PREF_NOTIFICATION_PERMISSION_REQUESTED, true).apply();
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                REQUEST_NOTIFICATION_PERMISSION);
     }
 
     private void setupSection(int headerId, int contentId) {
@@ -174,11 +196,10 @@ public class ProfileActivity extends AppCompatActivity {
             if (presence == EmiServer.CustomerPresence.PRESENT) {
                 if (EmiPolicy.updateEmiScheduleFromRawJson(
                         getApplicationContext(), generation, scheduleRequest, loan.details)) {
-                    EmiSync.onLoanScheduleRefreshed(getApplicationContext());
+                    EmiSync.onLoanScheduleRefreshed(getApplicationContext(), generation, scheduleRequest);
                 }
-            } else if (!empty(phone)) {
+            } else if (presence == EmiServer.CustomerPresence.UNKNOWN && !empty(phone)) {
                 // Older profiles can hold the vendor key instead of a loan UUID.
-                // A positive phone match takes precedence over an empty vendor lookup.
                 EmiServer.CustomerPresence byPhone = EmiServer.checkPhoneNumberRegistration(phone).presence;
                 if (byPhone != EmiServer.CustomerPresence.UNKNOWN) presence = byPhone;
             }
@@ -264,11 +285,11 @@ public class ProfileActivity extends AppCompatActivity {
 
             TableRow header = new TableRow(this);
             addCell(header, getString(R.string.emi_column_number), true);
-            addCell(header, getString(R.string.emi_column_due_date), true);
             addCell(header, getString(R.string.emi_column_amount), true);
-            addCell(header, getString(R.string.emi_column_paid), true);
-            addCell(header, getString(R.string.emi_column_pending), true);
             addCell(header, getString(R.string.emi_column_status), true);
+            addCell(header, getString(R.string.emi_column_due_date), true);
+            addCell(header, getString(R.string.emi_column_pending), true);
+            addCell(header, getString(R.string.emi_column_paid), true);
             table.addView(header);
 
             int completed = 0;
@@ -304,11 +325,11 @@ public class ProfileActivity extends AppCompatActivity {
 
                 TableRow row = new TableRow(this);
                 addCell(row, emiNo, false);
-                addCell(row, dueDate, false);
                 addCell(row, formatAmount(emiAmountRaw), false);
-                addCell(row, formatAmount(paidAmountRaw), false);
-                addCell(row, formatAmount(pendingAmountRaw), false);
                 addCellStatus(row, empty(status) ? "pending" : status, isPaid);
+                addCell(row, dueDate, false);
+                addCell(row, formatAmount(pendingAmountRaw), false);
+                addCell(row, formatAmount(paidAmountRaw), false);
                 table.addView(row);
             }
 
@@ -510,7 +531,7 @@ public class ProfileActivity extends AppCompatActivity {
         TextView tvSubtitle = findViewById(R.id.tvEmiStatusSubtitle);
         if (tvBadge == null || tvSubtitle == null) return;
 
-        if (total > 0 && completed == total) {
+        if (EmiPolicy.isLoanFullyPaid(this) && EmiPolicy.isReleased(this)) {
             tvBadge.setText(R.string.emi_status_completed);
             tvSubtitle.setText(R.string.congratulations_completed);
         } else {

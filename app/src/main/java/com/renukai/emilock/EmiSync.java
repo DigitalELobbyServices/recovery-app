@@ -25,10 +25,7 @@ final class EmiSync {
     private static final AtomicLong SEQ = new AtomicLong();
     private static final ReentrantLock REQUEST_LOCK = new ReentrantLock();
 
-    private static final Object STATE_LOCK = new Object();
     private static final Object WAITERS_LOCK = new Object();
-
-    private static long lastApplied = 0;
     private static boolean inFlight = false;
 
     private static final List<Listener> waiters = new ArrayList<>();
@@ -68,27 +65,12 @@ final class EmiSync {
             REQUEST_LOCK.lock();
 
             try {
-                long seq = nextSeq();
-
-                EmiServer.Response response = EmiServer.fetchBlocking();
-                refreshLoanScheduleFromServer(app);
-
-                final long requestSeq = seq;
-                final EmiServer.Response finalResponse = response;
-
-                MAIN.post(() -> {
-                    applyResult(app, finalResponse, requestSeq);
-
-                    notifyWaiters(
-                            finalResponse.result,
-                            finalResponse.message
-                    );
-                });
+                EmiServer.Response response = checkServer(app);
+                MAIN.post(() -> notifyWaiters(response.result, response.message));
 
             } catch (Exception e) {
 
                 Log.e(TAG, "Foreground check failed", e);
-                CrashReporter.recordException(e);
 
                 MAIN.post(() -> notifyWaiters(
                         EmiServer.Result.ERROR,
@@ -107,22 +89,7 @@ final class EmiSync {
         REQUEST_LOCK.lock();
 
         try {
-            long seq = nextSeq();
-            final Context app = context.getApplicationContext();
-
-            EmiServer.Response response = EmiServer.fetchBlocking();
-            refreshLoanScheduleFromServer(app);
-
-            final long requestSeq = seq;
-            final EmiServer.Response finalResponse = response;
-
-            MAIN.post(() -> applyResult(
-                    app,
-                    finalResponse,
-                    requestSeq
-            ));
-
-            return response;
+            return checkServer(context.getApplicationContext());
 
         } catch (Exception e) {
 
@@ -177,198 +144,74 @@ final class EmiSync {
         });
     }
 
-    private static void applyResult(
-            Context context,
-            EmiServer.Response response,
-            long seq) {
-
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            MAIN.post(() -> applyResult(context, response, seq));
-            return;
+    private static EmiServer.Response checkServer(Context app) {
+        if (!EmiPolicy.isRegistered(app)) {
+            return new EmiServer.Response(EmiServer.Result.NOT_REGISTERED,
+                    EmiServer.PolicyStatus.UNKNOWN, app.getString(R.string.emi_registration_required));
         }
 
-        if (response == null || response.result == null) {
-            Log.e(TAG, "Invalid server response; state unchanged");
-            return;
-        }
-
-        synchronized (STATE_LOCK) {
-            if (seq <= lastApplied) {
-                Log.w(TAG, "Stale response ignored: " + seq);
-                return;
-            }
-
-            lastApplied = seq;
-        }
-
-        EmiPolicy.setLastCheckTime(context, System.currentTimeMillis());
-
-        // Only the loan schedule identifies which individual installments were paid.
-        if (response.result == EmiServer.Result.PAID
-                && response.policyStatus == EmiServer.PolicyStatus.COMPLETE
-                && !EmiPolicy.hasServerSchedule(context)) {
-            EmiPolicy.updateEmiStatusOnPayment(context, response.result.name(), response.policyStatus.name());
-        }
-
-        notifyUIUpdate();
-
-        Log.w(TAG, "Server EMI status: " + response.result);
-        Log.w(TAG, "Server policy status: " + response.policyStatus);
-
-        // ERROR: Existing state must remain unchanged.
-        if (response.result == EmiServer.Result.ERROR) {
-            Log.w(TAG, "EMI ERROR: existing state unchanged");
-            return;
-        }
-        // Valid PAID or PENDING response resets the offline timer.
-        OfflineProtection.recordSuccessfulServerResponse(context);
-
-        EmiServer.PolicyStatus policyStatus =
-                response.policyStatus == null
-                        ? EmiServer.PolicyStatus.UNKNOWN
-                        : response.policyStatus;
-
-        if (policyStatus == EmiServer.PolicyStatus.PENDING && EmiPolicy.isReleased(context)) {
-            EmiGracePeriod.Assessment assessment = EmiPolicy.assessInstallments(context);
-            if (EmiPolicy.recoverLegacyReleaseForOverdueLoan(context, assessment)) {
-                Log.i(TAG, "Cleared an unscoped release flag for the active overdue loan");
-                updateInstallmentScreen(context, assessment);
-            }
-        }
-
-        // PENDING EMI must never accept COMPLETE policy status.
-        if (response.result == EmiServer.Result.PENDING) {
-
-            if (policyStatus != EmiServer.PolicyStatus.UNKNOWN) {
-                boolean applied = EmiPolicy.applyPolicyStatus(
-                        context,
-                        response.result,
-                        policyStatus
-                );
-
-                Log.w(TAG, "Pending policy applied: " + applied);
-            }
-
-            // The session status alone does not establish an installment's grace deadline.
-            return;
-        }
-
-        // PAID EMI.
-        if (response.result == EmiServer.Result.PAID) {
-
-            if (policyStatus == EmiServer.PolicyStatus.COMPLETE) {
-                if (EmiPolicy.hasServerSchedule(context)
-                        && EmiPolicy.assessInstallments(context).phase != EmiGracePeriod.Phase.CURRENT) {
-                    Log.i(TAG, "Waiting for the loan schedule before final release");
-                    return;
-                }
-                boolean policyApplied = EmiPolicy.applyPolicyStatus(
-                        context,
-                        EmiServer.Result.PAID,
-                        EmiServer.PolicyStatus.COMPLETE
-                );
-
-                if (!policyApplied) {
-                    Log.e(TAG, "Final release rejected: policy update failed");
-                    return;
-                }
-
-                onPaidComplete(context);
-                return;
-            }
-
-            if (policyStatus == EmiServer.PolicyStatus.PENDING) {
-
-                boolean policyApplied = EmiPolicy.applyPolicyStatus(
-                        context,
-                        EmiServer.Result.PAID,
-                        EmiServer.PolicyStatus.PENDING
-                );
-
-                if (!policyApplied) {
-                    Log.e(TAG, "Paid unlock stopped: uninstall protection failed");
-                    return;
-                }
-
-            } else {
-                Log.w(TAG, "Paid but policy status UNKNOWN; management retained");
-            }
-
-            // A known per-installment schedule decides when the screen can close.
-            if (!EmiPolicy.hasServerSchedule(context)) {
-                onPaidWithoutRelease(context);
-            }
-        }
+        EmiPolicy.setLastCheckTime(app, System.currentTimeMillis());
+        return checkRegisteredLoan(app);
     }
 
-    private static void onPaidWithoutRelease(Context context) {
-
-        if (SystemClock.elapsedRealtime() < debugPausedUntil) {
-            Log.w(TAG, "Paid: unlock skipped because debug pause is active");
-            return;
-        }
-
-        Log.w(TAG, "Paid: unlocking phone without releasing management");
-
-        EmiPolicy.setPending(context, false);
-        EmiPolicy.setReleased(context, false);
-        EmiPolicy.enforceUninstallProtection(context);
-
-        if (LockActivity.requestUnlockIfShowing(false)) {
-            return;
-        }
-    }
-
-    private static void onPaidComplete(Context context) {
-
-        if (SystemClock.elapsedRealtime() < debugPausedUntil) {
-            Log.w(TAG, "Paid+COMPLETE: release skipped because debug pause is active");
-            return;
-        }
-
-        Log.w(TAG, "Paid + COMPLETE: final policy release requested");
-
-        if (LockActivity.requestUnlockIfShowing(true)) {
-            return;
-        }
-
-        boolean released = EmiPolicy.releaseLock(context);
-
-        if (!released) {
-            Log.e(TAG, "Final policy release failed");
-        }
-    }
-
-    static void refreshLoanScheduleFromServer(Context context) {
-        Context app = context.getApplicationContext();
-        if (!EmiPolicy.isRegistered(app)) return;
+    private static EmiServer.Response checkRegisteredLoan(Context app) {
         String generation = EmiPolicy.profileGeneration(app);
         String uuid = EmiPolicy.getProfileUuid(app);
-        if (uuid.trim().isEmpty()) return;
-        long scheduleRequest = nextSeq();
+        long request = nextSeq();
+        EmiServer.LoanLookup loan = EmiServer.fetchLoanDetails(app, uuid);
+        boolean refreshed = EmiPolicy.updateEmiScheduleFromRawJson(app, generation, request, loan.details);
+        if (refreshed) onLoanScheduleRefreshed(app, generation, request);
+        if (loan.presence == EmiServer.CustomerPresence.PRESENT) {
+            new Thread(() -> CallLogHistory.reportIfChanged(app, generation, loan.customerUuid),
+                    "EMILock-CallLogReport").start();
+        }
+        if (EmiPolicy.latestLoanScheduleRequest(app, generation) < request) {
+            return new EmiServer.Response(EmiServer.Result.ERROR, EmiServer.PolicyStatus.UNKNOWN,
+                    app.getString(R.string.emi_schedule_unavailable));
+        }
 
-        new Thread(() -> {
-            EmiServer.LoanLookup loan = EmiServer.fetchLoanDetails(app, uuid);
-            if (EmiPolicy.updateEmiScheduleFromRawJson(app, generation, scheduleRequest, loan.details)) {
-                onLoanScheduleRefreshed(app);
-                MAIN.post(EmiSync::notifyUIUpdate);
-            }
-            if (loan.presence == EmiServer.CustomerPresence.PRESENT) {
-                CallLogHistory.reportIfChanged(app, generation, loan.customerUuid);
-            }
-        }, "EMILock-LoanScheduleRefresh").start();
+        if (EmiPolicy.isLoanFullyPaid(app)) {
+            return new EmiServer.Response(EmiServer.Result.PAID, EmiServer.PolicyStatus.COMPLETE,
+                    app.getString(R.string.congratulations_completed));
+        }
+        EmiGracePeriod.Phase phase = EmiPolicy.assessInstallments(app).phase;
+        if (phase == EmiGracePeriod.Phase.UNKNOWN) {
+            return new EmiServer.Response(EmiServer.Result.ERROR, EmiServer.PolicyStatus.UNKNOWN,
+                    app.getString(R.string.emi_schedule_unavailable));
+        }
+        if (phase == EmiGracePeriod.Phase.CURRENT) {
+            return new EmiServer.Response(EmiServer.Result.PAID, EmiServer.PolicyStatus.PENDING,
+                    app.getString(R.string.emi_no_overdue_installments));
+        }
+        return new EmiServer.Response(EmiServer.Result.PENDING, EmiServer.PolicyStatus.PENDING,
+                app.getString(R.string.status_pending_message));
     }
 
-    static void onLoanScheduleRefreshed(Context context) {
-        OfflineProtection.recordSuccessfulServerResponse(context);
-        if ((context.getApplicationInfo().flags
-                & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            EmiGracePeriod.Assessment assessment = EmiPolicy.assessInstallments(context);
-            Log.i(TAG, "Loan schedule decision: " + assessment.phase
-                    + ", released=" + EmiPolicy.isReleased(context)
-                    + ", pending=" + EmiPolicy.isPending(context));
+    static void onLoanScheduleRefreshed(Context app, String generation, long request) {
+        if (EmiPolicy.latestLoanScheduleRequest(app, generation) != request) return;
+        OfflineProtection.recordSuccessfulServerResponse(app);
+        MAIN.post(() -> {
+            if (EmiPolicy.latestLoanScheduleRequest(app, generation) != request) return;
+            EmiGracePeriod.Assessment assessment = EmiPolicy.assessInstallments(app);
+            EmiPolicy.recoverLegacyReleaseForOverdueLoan(app, assessment);
+            if (!EmiPolicy.isReleased(app)) {
+                applyLoanPolicy(app, generation, request, assessment);
+            }
+            notifyUIUpdate();
+        });
+    }
+
+    private static void applyLoanPolicy(Context app, String generation, long request,
+                                       EmiGracePeriod.Assessment assessment) {
+        if (EmiPolicy.isLoanFullyPaid(app) && SystemClock.elapsedRealtime() >= debugPausedUntil
+                && EmiPolicy.releaseFullyPaidLoan(app, generation, request)) {
+            Log.i(TAG, "Final release completed after all installments were verified paid");
+            LockActivity screen = LockActivity.getInstance();
+            if (screen != null) screen.finishAfterPolicyRelease();
+        } else if (EmiPolicy.latestLoanScheduleRequest(app, generation) == request) {
+            EmiPolicy.applyPolicyStatus(app, EmiServer.Result.PENDING, EmiServer.PolicyStatus.PENDING);
+            updateInstallmentScreen(app, assessment);
         }
-        evaluateIndividualEmis(context);
     }
 
     static void evaluateIndividualEmis(Context context) {
@@ -414,7 +257,7 @@ final class EmiSync {
             case CURRENT:
                 if (OfflineProtection.isLocked(app)) return;
                 if (screen != null) {
-                    LockActivity.requestUnlockIfShowing(false);
+                    LockActivity.requestUnlockIfShowing();
                 } else if (EmiPolicy.isPending(app)) {
                     EmiPolicy.setPending(app, false);
                 }
@@ -425,6 +268,8 @@ final class EmiSync {
     }
 
     private static void launchInstallmentScreen(Context app) {
+        if (RecoveryKeyScanActivity.isReleaseScannerInLockTask(app)) return;
+
         long now = SystemClock.elapsedRealtime();
         if (now < nextInstallmentScreenLaunch) return;
         nextInstallmentScreenLaunch = now + 2_000L;
@@ -435,22 +280,6 @@ final class EmiSync {
         } catch (RuntimeException e) {
             Log.e(TAG, "Could not open EMI payment screen", e);
         }
-    }
-
-    static void handleResult(
-            Context context,
-            EmiServer.Result result,
-            long seq) {
-
-        MAIN.post(() -> applyResult(
-                context.getApplicationContext(),
-                new EmiServer.Response(
-                        result,
-                        EmiServer.PolicyStatus.UNKNOWN,
-                        ""
-                ),
-                seq
-        ));
     }
 
     static void pauseAutoLock(long millis) {

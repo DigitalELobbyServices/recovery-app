@@ -8,6 +8,10 @@ import android.os.Build;
 import android.os.UserManager;
 import android.util.Log;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 final class EmiPolicy {
 
     private static final String TAG = "EMILock";
@@ -18,6 +22,9 @@ final class EmiPolicy {
     private static final String KEY_PENDING = "pending";
     private static final String KEY_CUSTOMER_UUID = "prof_customer_uuid";
     private static final String KEY_LAST_REPORTED_CALL = "last_reported_call_at";
+    private static final String KEY_LOAN_FULLY_PAID = "loan_fully_paid";
+    private static final String KEY_CONFIRMED_LOAN_UUID = "prof_confirmed_loan_uuid";
+    private static final String KEY_EMI_GRACE_DAYS = "prof_emi_grace_days";
 
     private static final String KEY_POLICY_PENDING = "policy_pending";
     private static final String KEY_LAST_CHECK_TIME = "last_check_time";
@@ -120,15 +127,15 @@ final class EmiPolicy {
         android.content.SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         android.content.SharedPreferences.Editor editor = prefs.edit().putBoolean(KEY_RELEASED, released);
         if (released) {
-            editor.putString(KEY_RELEASED_PROFILE, prefs.getString("profile_generation", ""));
+            editor.putString(KEY_RELEASED_PROFILE, prefs.getString("profile_generation", ""))
+                    .putBoolean(KEY_POLICY_PENDING, false);
         } else {
             editor.remove(KEY_RELEASED_PROFILE);
         }
         editor.apply();
     }
 
-    // Older versions stored a device-wide flag. An active server policy and an overdue
-    // server installment let us retire that unscoped flag without undoing a recorded release.
+    // A verified overdue installment can retire an unscoped flag from an older version.
     static synchronized boolean recoverLegacyReleaseForOverdueLoan(
             Context c, EmiGracePeriod.Assessment assessment) {
         android.content.SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -403,6 +410,8 @@ final class EmiPolicy {
                 Log.w(TAG, "Device Owner cleared successfully");
             } catch (RuntimeException e) {
                 Log.e(TAG, "clearDeviceOwnerApp failed", e);
+                enforceUninstallProtection(c);
+                return false;
             }
         } else {
             Log.w(TAG, "releaseLock: Device Owner unavailable or already cleared");
@@ -451,6 +460,9 @@ final class EmiPolicy {
                 .remove("emi_reminder_day")
                 .remove("prof_emi_schedule")
                 .remove("server_schedule")
+                .remove(KEY_EMI_GRACE_DAYS)
+                .remove(KEY_LOAN_FULLY_PAID)
+                .remove(KEY_CONFIRMED_LOAN_UUID)
                 .putString("prof_customer_name", customerName)
                 .putString("prof_email", email)
                 .putString("prof_dob", dob)
@@ -529,15 +541,33 @@ final class EmiPolicy {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("prof_end_date", "");
     }
 
-    static void saveEmiSchedule(Context c, String emiScheduleJson) {
-        saveEmiSchedule(c, emiScheduleJson, true);
+    static synchronized void saveEmiSchedule(Context c, String emiScheduleJson) {
+        saveEmiSchedule(c, emiScheduleJson, true, false, null);
     }
 
-    private static void saveEmiSchedule(Context c, String emiScheduleJson, boolean fromServer) {
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+    private static void saveEmiSchedule(Context c, String emiScheduleJson, boolean fromServer,
+                                        boolean fullyPaid, Integer graceDays) {
+        android.content.SharedPreferences.Editor editor = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
                 .putBoolean("server_schedule", fromServer)
-                .putString("prof_emi_schedule", emiScheduleJson)
-                .apply();
+                .putBoolean(KEY_LOAN_FULLY_PAID, fullyPaid)
+                .putString("prof_emi_schedule", emiScheduleJson);
+        if (graceDays != null) editor.putInt(KEY_EMI_GRACE_DAYS, graceDays);
+        editor.apply();
+    }
+
+    static boolean isLoanFullyPaid(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_LOAN_FULLY_PAID, false);
+    }
+
+    static synchronized long latestLoanScheduleRequest(Context c, String generation) {
+        return isRegistered(c) && generation.equals(profileGeneration(c))
+                ? lastAppliedLoanScheduleRequest : 0;
+    }
+
+    static synchronized boolean releaseFullyPaidLoan(Context c, String generation, long request) {
+        return request > 0 && latestLoanScheduleRequest(c, generation) == request
+                && isLoanFullyPaid(c) && (isReleased(c) || releaseLock(c));
     }
 
     static boolean hasServerSchedule(Context c) {
@@ -545,9 +575,52 @@ final class EmiPolicy {
                 .getBoolean("server_schedule", false);
     }
 
-    static synchronized EmiGracePeriod.Assessment assessInstallments(Context c) {
+    static synchronized String confirmedLoanUuid(Context c, String registrationUuid) {
+        if (!isRegistered(c) || awaitingCustomerConfirmation(c)
+                || !registrationUuid.equalsIgnoreCase(getProfileUuid(c))) return "";
+
+        String verified = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_CONFIRMED_LOAN_UUID, "");
+        if (!verified.isEmpty()) return verified;
+
+        String vendorKey = getProfileVendorKeyUuid(c);
+        String savedUuid = canonicalUuid(registrationUuid);
+        if (!vendorKey.isEmpty() && !savedUuid.equals(vendorKey)) return savedUuid;
+
+        // Older registrations used the vendor key as their profile identifier.
+        // A cached server schedule can still identify which loan was linked to it.
+        if (!hasServerSchedule(c)) return "";
+        String loanUuid = cachedLoanUuid(getEmiSchedule(c));
+        return loanUuid.equals(vendorKey) ? "" : loanUuid;
+    }
+
+    static String cachedLoanUuid(String rawSchedule) {
+        try {
+            JSONArray installments = new JSONArray(rawSchedule);
+            String loanUuid = "";
+            for (int i = 0; i < installments.length(); i++) {
+                JSONObject installment = installments.optJSONObject(i);
+                if (installment == null) return "";
+                String rowLoan = canonicalUuid(installment.optString("loans_id"));
+                if (rowLoan.isEmpty()) rowLoan = canonicalUuid(installment.optString("loan_uuid"));
+                if (rowLoan.isEmpty() || (!loanUuid.isEmpty() && !loanUuid.equals(rowLoan))) return "";
+                loanUuid = rowLoan;
+            }
+            return loanUuid;
+        } catch (JSONException ignored) {
+            return "";
+        }
+    }
+
+    static EmiGracePeriod.Assessment assessInstallments(Context c) {
+        return assessInstallments(c, System.currentTimeMillis());
+    }
+
+    static synchronized EmiGracePeriod.Assessment assessInstallments(Context c, long now) {
         if (!isRegistered(c) || !hasServerSchedule(c)) return EmiGracePeriod.UNKNOWN;
-        return EmiGracePeriod.assess(getEmiSchedule(c), System.currentTimeMillis());
+        int graceDays = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_EMI_GRACE_DAYS, EmiGracePeriod.DEFAULT_GRACE_DAYS);
+        return EmiGracePeriod.assess(getEmiSchedule(c), now, graceDays);
     }
 
     static boolean wasGraceReminderShown(Context c, long day) {
@@ -567,7 +640,7 @@ final class EmiPolicy {
                 .getString("prof_emi_schedule", "");
     }
 
-    static String ensureEmiScheduleGenerated(Context c) {
+    static synchronized String ensureEmiScheduleGenerated(Context c) {
         String existing = getEmiSchedule(c);
         if (existing != null && !existing.trim().isEmpty()) {
             try {
@@ -591,7 +664,7 @@ final class EmiPolicy {
 
         String generatedJson = generateEmiSchedule(totalAmountStr, tenureStr, startDateStr);
         if (generatedJson != null && !generatedJson.trim().isEmpty()) {
-            saveEmiSchedule(c, generatedJson, false);
+            saveEmiSchedule(c, generatedJson, false, false, null);
             return generatedJson;
         }
         return "";
@@ -674,111 +747,118 @@ final class EmiPolicy {
         }
     }
 
-    static void updateEmiStatusOnPayment(Context c, String emiResultStatus, String policyStatus) {
-        String scheduleJson = getEmiSchedule(c);
-        if (scheduleJson == null || scheduleJson.trim().isEmpty()) {
-            return;
-        }
-
-        try {
-            org.json.JSONArray emis = new org.json.JSONArray(scheduleJson);
-            if (emis.length() == 0) return;
-
-            boolean isComplete = "COMPLETE".equalsIgnoreCase(policyStatus)
-                    || "complete".equalsIgnoreCase(policyStatus)
-                    || "completed".equalsIgnoreCase(policyStatus);
-
-            boolean modified = false;
-
-            if (isComplete) {
-                for (int i = 0; i < emis.length(); i++) {
-                    org.json.JSONObject emi = emis.optJSONObject(i);
-                    if (emi == null) continue;
-                    String status = emi.optString("status", "pending");
-                    if (!"paid".equalsIgnoreCase(status) && !"completed".equalsIgnoreCase(status)) {
-                        emi.put("status", "paid");
-                        String amountStr = emi.optString("emi_amount", "0");
-                        emi.put("paid_amount", amountStr);
-                        emi.put("pending_amount", "0.00");
-                        modified = true;
-                    }
-                }
-            }
-
-            if (modified) {
-                saveEmiSchedule(c, emis.toString(), false);
-            }
-        } catch (org.json.JSONException e) {
-            Log.w(TAG, "Failed to update EMI status on payment", e);
-        }
-    }
-
     static synchronized boolean updateEmiScheduleFromRawJson(
             Context c, String generation, long request, String rawJson) {
         if (!isRegistered(c) || !generation.equals(profileGeneration(c))
                 || request <= lastAppliedLoanScheduleRequest) return false;
         if (rawJson == null || rawJson.trim().isEmpty()) return false;
         try {
-            org.json.JSONArray emisArray = null;
-            org.json.JSONObject mainObj = null;
+            JSONArray installments = null;
+            JSONObject profile = null;
+            JSONObject scheduleLoan = null;
             String trimmed = rawJson.trim();
 
             if (trimmed.startsWith("[")) {
-                org.json.JSONArray rootArr = new org.json.JSONArray(trimmed);
-                if (rootArr.length() > 0) {
-                    mainObj = rootArr.optJSONObject(0);
-                    if (mainObj != null) {
-                        emisArray = mainObj.optJSONArray("emis");
-                        if (emisArray == null) emisArray = mainObj.optJSONArray("emi_schedule");
-                        if (emisArray == null) emisArray = mainObj.optJSONArray("schedule");
-                    }
-                    if (emisArray == null) {
-                        emisArray = rootArr;
-                    }
+                JSONArray rows = new JSONArray(trimmed);
+                profile = rows.optJSONObject(0);
+                installments = loanInstallments(profile);
+                if (installments != null) {
+                    scheduleLoan = profile;
+                } else {
+                    installments = rows;
                 }
             } else if (trimmed.startsWith("{")) {
-                mainObj = new org.json.JSONObject(trimmed);
-                emisArray = mainObj.optJSONArray("emis");
-                if (emisArray == null) emisArray = mainObj.optJSONArray("emi_schedule");
-                if (emisArray == null) emisArray = mainObj.optJSONArray("schedule");
-                if (emisArray == null && mainObj.has("data")) {
-                    org.json.JSONObject data = mainObj.optJSONObject("data");
+                profile = new JSONObject(trimmed);
+                scheduleLoan = profile;
+                installments = loanInstallments(profile);
+                if (installments == null) {
+                    JSONObject data = profile.optJSONObject("data");
                     if (data != null) {
-                        emisArray = data.optJSONArray("emis");
-                        if (emisArray == null) emisArray = data.optJSONArray("emi_schedule");
-                        if (emisArray == null) emisArray = data.optJSONArray("schedule");
-                        if (!mainObj.has("customers")) mainObj = data;
+                        scheduleLoan = data;
+                        installments = loanInstallments(data);
+                        if (!profile.has("customers")) profile = data;
                     } else {
-                        org.json.JSONArray dataArr = mainObj.optJSONArray("data");
-                        if (dataArr != null && dataArr.length() > 0) {
-                            org.json.JSONObject first = dataArr.optJSONObject(0);
-                            if (first != null) {
-                                emisArray = first.optJSONArray("emis");
-                                if (emisArray == null) emisArray = first.optJSONArray("emi_schedule");
-                                if (emisArray == null) emisArray = first.optJSONArray("schedule");
-                                mainObj = first;
-                            }
+                        JSONArray dataRows = profile.optJSONArray("data");
+                        if (dataRows != null && dataRows.optJSONObject(0) != null) {
+                            profile = dataRows.optJSONObject(0);
+                            scheduleLoan = profile;
+                            installments = loanInstallments(profile);
                         }
                     }
                 }
             }
 
-            if (mainObj != null) {
-                saveVendorPaymentFromMatchingLoan(c, mainObj);
-                org.json.JSONObject nestedLoan = mainObj.optJSONObject("data");
+            rememberConfirmedLoanUuid(c, scheduleLoan);
+            if (profile != null) {
+                saveVendorPaymentFromMatchingLoan(c, profile);
+                JSONObject nestedLoan = profile.optJSONObject("data");
                 if (nestedLoan != null) saveVendorPaymentFromMatchingLoan(c, nestedLoan);
-                updateProfileFromLoanJsonObject(c, mainObj);
+                updateProfileFromLoanJsonObject(c, profile);
             }
 
-            if (emisArray != null && emisArray.length() > 0) {
+            if (installments != null && installments.length() > 0) {
+                int expectedCount = expectedInstallmentCount(c, scheduleLoan);
+                if (expectedCount > 0 && installments.length() != expectedCount) {
+                    Log.w(TAG, "Incomplete loan schedule ignored");
+                    return false;
+                }
                 lastAppliedLoanScheduleRequest = request;
-                saveEmiSchedule(c, emisArray.toString());
+                boolean fullyPaid = EmiGracePeriod.allInstallmentsPaid(installments, expectedCount);
+                saveEmiSchedule(c, installments.toString(), true, fullyPaid, loanGraceDays(scheduleLoan));
                 return true;
             }
-        } catch (org.json.JSONException e) {
+        } catch (JSONException e) {
             Log.w(TAG, "Failed to parse EMI schedule from raw server JSON", e);
         }
         return false;
+    }
+
+    private static Integer loanGraceDays(JSONObject loan) {
+        if (loan == null) return null;
+        try {
+            int days = Integer.parseInt(loan.optString("grace_period").trim());
+            return days >= 0 ? days : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static JSONArray loanInstallments(JSONObject loan) {
+        if (loan == null) return null;
+        JSONArray installments = loan.optJSONArray("emis");
+        if (installments == null) installments = loan.optJSONArray("emi_schedule");
+        if (installments == null) installments = loan.optJSONArray("schedule");
+        return installments;
+    }
+
+    private static boolean matchesProfileLoan(Context c, JSONObject loan) {
+        if (loan == null) return false;
+        String profileUuid = getProfileUuid(c);
+        return !profileUuid.isEmpty() && (profileUuid.equalsIgnoreCase(loan.optString("uuid"))
+                || profileUuid.equalsIgnoreCase(loan.optString("loan_uuid"))
+                || profileUuid.equalsIgnoreCase(loan.optString("vendorkeys_id")));
+    }
+
+    private static void rememberConfirmedLoanUuid(Context c, JSONObject loan) {
+        if (!matchesProfileLoan(c, loan)) return;
+        String loanUuid = canonicalUuid(loan.optString("loan_uuid"));
+        if (loanUuid.isEmpty()) loanUuid = canonicalUuid(loan.optString("uuid"));
+        if (loanUuid.isEmpty() || loanUuid.equals(getProfileVendorKeyUuid(c))) return;
+
+        android.content.SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!loanUuid.equals(prefs.getString(KEY_CONFIRMED_LOAN_UUID, ""))) {
+            prefs.edit().putString(KEY_CONFIRMED_LOAN_UUID, loanUuid).apply();
+        }
+    }
+
+    private static int expectedInstallmentCount(Context c, JSONObject loan) {
+        if (!matchesProfileLoan(c, loan)) return 0;
+
+        try {
+            return Integer.parseInt(loan.optString("no_of_emis").trim());
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
     }
 
     private static void saveVendorPaymentFromMatchingLoan(Context c, org.json.JSONObject loan) {
@@ -928,6 +1008,9 @@ final class EmiPolicy {
                 .remove("emi_reminder_day")
                 .remove("awaiting_customer_confirmation")
                 .remove("server_schedule")
+                .remove(KEY_EMI_GRACE_DAYS)
+                .remove(KEY_LOAN_FULLY_PAID)
+                .remove(KEY_CONFIRMED_LOAN_UUID)
                 .remove("auth_token")
                 .remove(KEY_CUSTOMER_UUID)
                 .remove(KEY_LAST_REPORTED_CALL)

@@ -10,37 +10,32 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingBottom="20dp">
 
-        <!-- Top Bar Header -->
-        <LinearLayout
+        <include
+            layout="@layout/view_recovery_guard_header"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content" />
 
-            <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_emiguard_logo" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:text="@string/profile_title"
-                android:textColor="@color/emiguard_secondary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="5dp"
+            android:gravity="center"
+            android:text="@string/profile_title"
+            android:textColor="@color/emiguard_secondary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
         <!-- EMI Status Badge Card -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardEmiStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="16dp"
             app:cardBackgroundColor="@color/emiguard_primary_container"
             app:cardCornerRadius="18dp"
@@ -104,18 +99,21 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="12dp"
             app:cardBackgroundColor="@color/emiguard_surface_card"
             app:cardCornerRadius="16dp"
-            app:cardElevation="1dp"
-            app:strokeColor="@color/emiguard_outline_subtle"
-            app:strokeWidth="1dp">
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp">
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/headerCustomerDetails"
@@ -133,84 +131,98 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
+                <GridLayout
                     android:id="@+id/contentCustomerDetails"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginTop="12dp"
-                        android:layout_marginBottom="12dp"
-                        android:background="@color/emiguard_outline_subtle" />
+                    android:layout_marginTop="2dp"
+                    android:columnCount="2"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/customer_name_label"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfCustomerName"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_secondary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/device_section"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfDeviceName"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_secondary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/imei_label"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfImei"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_text_secondary"
                         android:textSize="14sp" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/phone_label"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfPhone"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_text_secondary"
                         android:textSize="14sp" />
-                </LinearLayout>
+                </GridLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -218,18 +230,21 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="12dp"
             app:cardBackgroundColor="@color/emiguard_surface_card"
             app:cardCornerRadius="16dp"
-            app:cardElevation="1dp"
-            app:strokeColor="@color/emiguard_outline_subtle"
-            app:strokeWidth="1dp">
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp">
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/headerLoanDetails"
@@ -247,143 +262,182 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
+                <GridLayout
                     android:id="@+id/contentLoanDetails"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:layout_marginTop="2dp"
+                    android:columnCount="2"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/product_purpose_label"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfProductName"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_secondary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/product_mrp"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfMrp"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_text_secondary"
                         android:textSize="14sp" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/interest_rate_label"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfInterestRate"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_text_secondary"
                         android:textSize="14sp" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/total_amount_label"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfTotalAmount"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_secondary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/emi_tenure"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfTenure"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_text_secondary"
                         android:textSize="14sp" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/emi_start_date"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfStartDate"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginBottom="4dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_text_secondary"
                         android:textSize="14sp" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:text="@string/emi_end_date"
                         android:textColor="@color/emiguard_text_muted"
                         android:textSize="12sp" />
 
                     <TextView
                         android:id="@+id/tvProfEndDate"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_columnWeight="1"
+                        android:layout_gravity="fill_horizontal|top"
                         android:textColor="@color/emiguard_text_secondary"
                         android:textSize="14sp" />
-                </LinearLayout>
+                </GridLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginTop="12dp"
             app:cardBackgroundColor="@color/emiguard_surface_card"
             app:cardCornerRadius="16dp"
-            app:cardElevation="1dp"
-            app:strokeColor="@color/emiguard_outline_subtle"
-            app:strokeWidth="1dp">
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp">
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/headerEmiSchedule"
@@ -405,13 +459,13 @@
                     android:id="@+id/contentEmiSchedule"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
                     android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tvEmiScheduleSummary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
                         android:textColor="@color/emiguard_text_secondary"
                         android:textSize="13sp" />
 
@@ -431,7 +485,7 @@
                     <HorizontalScrollView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="8dp"
                         android:fillViewport="false"
                         android:scrollbars="horizontal">
 
@@ -459,10 +513,24 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScanDeviceRelease"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:text="@string/scan_device_release_qr"
+            android:textAllCaps="false"
+            android:textColor="@color/emiguard_primary"
+            android:visibility="gone" />
+
         <!-- Support Footer -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="24dp"
             android:gravity="center"
             android:text="@string/secured_by_recovery_guard"
@@ -472,6 +540,8 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="16dp"
             android:gravity="center"

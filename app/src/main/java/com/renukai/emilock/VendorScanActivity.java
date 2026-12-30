@@ -60,33 +60,24 @@ public class VendorScanActivity extends AppCompatActivity {
                         return;
                     }
 
-                    String targetPhone = getIntent().getStringExtra("phone_number");
-                    Toast.makeText(this, R.string.verifying_vendor_key, Toast.LENGTH_SHORT).show();
-
+                    String vendorKey = scannedCode.trim();
                     new Thread(() -> {
-                        EmiServer.PhoneRegistrationStatus vendorStatus =
-                                EmiServer.verifyVendorKeyAndPhone(scannedCode.trim(), targetPhone);
-
+                        EmiServer.VendorKeyStatus status =
+                                EmiServer.verifyVendorKeyAndPhone(vendorKey, null).vendorKeyStatus;
                         runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            if (status == EmiServer.VendorKeyStatus.USED) {
+                                Toast.makeText(this, R.string.vendor_key_invalid, Toast.LENGTH_SHORT).show();
+                                startVendorScan();
+                                return;
+                            }
+
                             Intent result = new Intent();
-                            String resolvedUuid = vendorStatus != null && vendorStatus.vendorKeyUuid != null
-                                    && !vendorStatus.vendorKeyUuid.trim().isEmpty()
-                                    ? vendorStatus.vendorKeyUuid : scannedCode.trim();
-                            result.putExtra("vendor_key", resolvedUuid);
-                            if (vendorStatus != null && vendorStatus.vendorUpiUrl != null) {
-                                result.putExtra("vendor_upi_url", vendorStatus.vendorUpiUrl);
-                            }
-                            if (vendorStatus != null && vendorStatus.vendorKeyDbId != null) {
-                                result.putExtra("vendor_key_id", vendorStatus.vendorKeyDbId);
-                            }
-                            if (vendorStatus.customerId != null) result.putExtra("customer_id", vendorStatus.customerId);
-                            if (vendorStatus.customerDetails != null) {
-                                result.putExtra("customer_details", vendorStatus.customerDetails.toString());
-                            }
+                            result.putExtra("vendor_key", vendorKey);
                             setResult(RESULT_OK, result);
                             finish();
                         });
-                    }).start();
+                    }, "EMILock-ScannedKeyCheck").start();
                 })
                 .addOnCanceledListener(() -> {
                     Toast.makeText(

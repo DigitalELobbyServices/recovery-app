@@ -53,7 +53,7 @@ public class DeviceStatusActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setContentView(R.layout.activity_device_status);
+        RecoveryGuardHeader.setContentView(this, R.layout.activity_device_status);
         findViewById(R.id.btnStatusBack).setOnClickListener(v -> finish());
         simContainer = findViewById(R.id.simSlotsContainer);
 
@@ -78,22 +78,10 @@ public class DeviceStatusActivity extends AppCompatActivity {
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        Intent data = result.getData();
-                        String vendorKey = data.getStringExtra("vendor_key");
-                        String vendorKeyId = data.getStringExtra("vendor_key_id");
-                        String customerId = data.getStringExtra("customer_id");
-                        String customerDetails = data.getStringExtra("customer_details");
-
-                        Intent next = new Intent(DeviceStatusActivity.this, RegistrationActivity.class);
-                        next.putExtra("device_name", model);
-                        if (!empty(vendorKey)) next.putExtra("vendor_key", vendorKey);
-                        if (!empty(vendorKeyId)) next.putExtra("vendor_key_id", vendorKeyId);
-                        next.putExtra("vendor_upi_url", data.getStringExtra("vendor_upi_url"));
-                        next.putExtra("imei", submittedImei);
-                        next.putExtra("phone_number", submittedPhone);
-                        if (!empty(customerId)) next.putExtra("customer_id", customerId);
-                        if (!empty(customerDetails)) next.putExtra("customer_details", customerDetails);
-                        startActivity(next);
+                        String vendorKey = result.getData().getStringExtra("vendor_key");
+                        if (!empty(vendorKey)) {
+                            verifyKeyAndContinue(model, vendorKey, submittedPhone, submittedImei);
+                        }
                     }
                 }
         );
@@ -157,53 +145,75 @@ public class DeviceStatusActivity extends AppCompatActivity {
             return;
         }
 
-        // Verify if phone number is already registered on the server side
-        final String targetPhone = finalPhone;
-        final String targetImei = finalImei;
-        String vendorUuid = getIntent().getStringExtra("vendor_key");
-        if (empty(vendorUuid)) {
-            submittedPhone = targetPhone;
-            submittedImei = targetImei;
-            Intent scanIntent = new Intent(this, VendorScanActivity.class);
-            scanIntent.putExtra("phone_number", targetPhone);
-            scanIntent.putExtra("imei", targetImei);
-            vendorScanLauncher.launch(scanIntent);
-            return;
+        String vendorKey = getIntent().getStringExtra("vendor_key");
+        if (empty(vendorKey)) {
+            scanVendorKey(finalPhone, finalImei);
+        } else {
+            verifyKeyAndContinue(model, vendorKey, finalPhone, finalImei);
         }
+    }
+
+    private void scanVendorKey(String phone, String imei) {
+        submittedPhone = phone;
+        submittedImei = imei;
+        vendorScanLauncher.launch(new Intent(this, VendorScanActivity.class));
+    }
+
+    private void verifyKeyAndContinue(String model, String vendorKey, String phone, String imei) {
+        if (!btnDetailsSubmit.isEnabled() || !NetworkUtils.checkInternetOrShowDialog(this)) return;
 
         btnDetailsSubmit.setEnabled(false);
-        btnDetailsSubmit.setText(R.string.verifying_phone_number);
+        btnDetailsSubmit.setText(R.string.verifying_vendor_key);
 
         new Thread(() -> {
             EmiServer.PhoneRegistrationStatus vendorStatus =
-                    EmiServer.verifyVendorKeyAndPhone(vendorUuid, targetPhone);
+                    EmiServer.verifyVendorKeyAndPhone(vendorKey, phone);
             runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 btnDetailsSubmit.setEnabled(true);
                 btnDetailsSubmit.setText(R.string.submit_device_details);
 
-                if (vendorStatus.customerDetails != null) {
-                    Toast.makeText(DeviceStatusActivity.this, "Existing registered profile detected. Auto-filling customer details...", Toast.LENGTH_SHORT).show();
+                if (vendorStatus.vendorKeyStatus == EmiServer.VendorKeyStatus.USED) {
+                    if (empty(getIntent().getStringExtra("vendor_key"))) {
+                        Toast.makeText(this, R.string.vendor_key_invalid, Toast.LENGTH_SHORT).show();
+                        scanVendorKey(phone, imei);
+                    } else {
+                        Intent scan = new Intent(this, RecoveryKeyScanActivity.class);
+                        scan.putExtra(RecoveryKeyScanActivity.EXTRA_USED_VENDOR_KEY, true);
+                        startActivity(scan);
+                        finish();
+                    }
+                    return;
                 }
 
-                Intent next = new Intent(DeviceStatusActivity.this, RegistrationActivity.class);
+                if (!vendorStatus.canStartRegistration()) {
+                    new AlertDialog.Builder(this)
+                            .setMessage(vendorStatus.vendorKeyStatus == EmiServer.VendorKeyStatus.UNUSED
+                                    ? R.string.registration_customer_lookup_failed
+                                    : R.string.registration_vendor_key_check_failed)
+                            .setPositiveButton(R.string.retry,
+                                    (dialog, which) -> verifyKeyAndContinue(model, vendorKey, phone, imei))
+                            .setNeutralButton(R.string.scan_another_vendor_key,
+                                    (dialog, which) -> scanVendorKey(phone, imei))
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                    return;
+                }
+
+                Intent next = new Intent(this, RegistrationActivity.class);
                 next.putExtra("device_name", model);
-                String resolvedVendorUuid = empty(vendorStatus.vendorKeyUuid) ? vendorUuid : vendorStatus.vendorKeyUuid;
-                next.putExtra("vendor_key", resolvedVendorUuid);
+                next.putExtra("vendor_key", vendorStatus.vendorKeyUuid);
                 next.putExtra("vendor_upi_url", vendorStatus.vendorUpiUrl);
-                if (!empty(vendorStatus.vendorKeyDbId)) {
-                    next.putExtra("vendor_key_id", vendorStatus.vendorKeyDbId);
-                }
-                next.putExtra("imei", targetImei);
-                next.putExtra("phone_number", targetPhone);
-                if (!empty(vendorStatus.customerId)) {
-                    next.putExtra("customer_id", vendorStatus.customerId);
-                }
+                next.putExtra("vendor_key_id", vendorStatus.vendorKeyDbId);
+                next.putExtra("imei", imei);
+                next.putExtra("phone_number", phone);
                 if (vendorStatus.customerDetails != null) {
+                    next.putExtra("customer_id", vendorStatus.customerId);
                     next.putExtra("customer_details", vendorStatus.customerDetails.toString());
                 }
                 startActivity(next);
             });
-        }).start();
+        }, "EMILock-VendorVerification").start();
     }
 
     private List<String> permissionsForDetection() {

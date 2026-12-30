@@ -13,12 +13,14 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TimeZone;
 
 final class EmiGracePeriod {
-    private static final int GRACE_DAYS = 2;
+    static final int DEFAULT_GRACE_DAYS = 2;
     private static final TimeZone LOAN_TIME_ZONE = TimeZone.getTimeZone("Asia/Kolkata");
     private static final String[] DATE_PATTERNS = {
             "yyyy-MM-dd", "dd/MM/yyyy", "dd-MM-yyyy", "yyyy/MM/dd", "dd MMM yyyy", "MMM dd, yyyy"
@@ -63,6 +65,10 @@ final class EmiGracePeriod {
     private EmiGracePeriod() { }
 
     static Assessment assess(String raw, long now) {
+        return assess(raw, now, DEFAULT_GRACE_DAYS);
+    }
+
+    static Assessment assess(String raw, long now, int graceDays) {
         try {
             JSONArray installments = new JSONArray(raw);
             if (installments.length() == 0) return UNKNOWN;
@@ -87,8 +93,7 @@ final class EmiGracePeriod {
                 }
                 String status = firstValue(emi, "status", "state", "payment_status", "emi_status")
                         .toLowerCase(Locale.ROOT);
-                if ("paid".equals(status) || "complete".equals(status) || "completed".equals(status)
-                        || "cancelled".equals(status) || "canceled".equals(status)) continue;
+                if (isPaidStatus(status) || "cancelled".equals(status) || "canceled".equals(status)) continue;
 
                 BigDecimal balance = parseAmount(firstValue(emi, "pending_amount", "pendingAmount",
                         "pending", "balance", "remaining_amount"));
@@ -110,8 +115,9 @@ final class EmiGracePeriod {
 
                 Calendar deadline = Calendar.getInstance(LOAN_TIME_ZONE);
                 deadline.setTime(due);
-                // The due date itself stays available, followed by two complete calendar days.
-                deadline.add(Calendar.DAY_OF_MONTH, 1 + GRACE_DAYS);
+                // The due date stays available, followed by the configured calendar days.
+                deadline.add(Calendar.DAY_OF_MONTH, 1);
+                deadline.add(Calendar.DAY_OF_MONTH, graceDays);
                 long enforceAt = deadline.getTimeInMillis();
                 earliestDeadline = Math.min(earliestDeadline, enforceAt);
                 Installment installment = paymentDetails(emi, number, due.getTime(), balance);
@@ -132,6 +138,41 @@ final class EmiGracePeriod {
         } catch (JSONException ignored) {
             return UNKNOWN;
         }
+    }
+
+    static boolean allInstallmentsPaid(JSONArray installments, int expectedCount) {
+        if (expectedCount <= 0 || installments.length() != expectedCount) return false;
+
+        Set<Integer> numbers = new HashSet<>();
+        for (int i = 0; i < installments.length(); i++) {
+            JSONObject installment = installments.optJSONObject(i);
+            if (installment == null) return false;
+
+            String status = firstValue(installment, "status", "state", "payment_status", "emi_status")
+                    .toLowerCase(Locale.ROOT);
+            if (!isPaidStatus(status)) return false;
+
+            String number = firstValue(installment, "emi_no", "emi_number", "installment_no", "no");
+            try {
+                int installmentNumber = Integer.parseInt(number);
+                if (installmentNumber < 1 || installmentNumber > expectedCount
+                        || !numbers.add(installmentNumber)) return false;
+            } catch (NumberFormatException ignored) {
+                return false;
+            }
+
+            String balance = firstValue(installment, "pending_amount", "pendingAmount",
+                    "pending", "balance", "remaining_amount");
+            if (!balance.isEmpty() && !"null".equalsIgnoreCase(balance)) {
+                BigDecimal outstanding = parseAmount(balance);
+                if (outstanding == null || outstanding.signum() != 0) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isPaidStatus(String status) {
+        return "paid".equals(status) || "complete".equals(status) || "completed".equals(status);
     }
 
     static String formatDueDate(long timestamp) {

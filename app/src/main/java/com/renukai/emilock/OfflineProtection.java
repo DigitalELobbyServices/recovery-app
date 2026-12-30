@@ -14,8 +14,9 @@ final class OfflineProtection {
     private static final String KEY_LAST_SUCCESS = "last_success_time";
     private static final String KEY_OFFLINE_SINCE = "offline_since";
     private static final String KEY_LOCKED = "offline_locked";
+    private static final String KEY_LOCKED_TIMEOUT_MS = "offline_locked_timeout_ms";
 
-    static final long GRACE_PERIOD_MS = 20L * 60L * 1000L;
+    static final long GRACE_PERIOD_MS = 48L * 60L * 60L * 1000L;
 
     private OfflineProtection() {
     }
@@ -30,6 +31,7 @@ final class OfflineProtection {
      * Call when the monitoring service starts.
      */
     static synchronized void initialize(Context context) {
+        if (!EmiPolicy.isRegistered(context)) return;
 
         SharedPreferences p = prefs(context);
 
@@ -46,7 +48,7 @@ final class OfflineProtection {
     }
 
     /**
-     * Reset the offline timer after a valid session status or registered loan schedule.
+     * Reset the offline timer after successful registration or a verified loan schedule refresh.
      */
     static synchronized void recordSuccessfulServerResponse(Context context) {
 
@@ -62,15 +64,17 @@ final class OfflineProtection {
     }
 
     /**
-     * Checks whether 20 minutes have passed since the last successful
+     * Checks whether 48 hours have passed since the last successful
      * server response, or since the first check if no success exists.
      *
      * Repeated failures never reset this timer.
      */
     static synchronized boolean checkAndLockIfExpired(
             Context context, EmiGracePeriod.Assessment assessment) {
+        if (!EmiPolicy.isRegistered(context)) return false;
+
         SharedPreferences p = prefs(context);
-        if (EmiPolicy.isRegistered(context) && assessment.protectsAccess()) {
+        if (assessment.protectsAccess()) {
             if (p.getBoolean(KEY_LOCKED, false)) p.edit().putBoolean(KEY_LOCKED, false).apply();
             return false;
         }
@@ -109,12 +113,15 @@ final class OfflineProtection {
         }
 
         long elapsed = now - startTime;
+        boolean locked = p.getBoolean(KEY_LOCKED, false);
+        boolean lockedForCurrentTimeout = locked
+                && p.getLong(KEY_LOCKED_TIMEOUT_MS, 0L) == GRACE_PERIOD_MS;
 
         if (elapsed >= GRACE_PERIOD_MS) {
-
-            if (!p.getBoolean(KEY_LOCKED, false)) {
+            if (!lockedForCurrentTimeout) {
                 p.edit()
                         .putBoolean(KEY_LOCKED, true)
+                        .putLong(KEY_LOCKED_TIMEOUT_MS, GRACE_PERIOD_MS)
                         .commit();
 
                 Log.e(TAG, "Offline grace period expired. Offline lock enabled.");
@@ -123,11 +130,20 @@ final class OfflineProtection {
             return true;
         }
 
-        return p.getBoolean(KEY_LOCKED, false);
+        // A lock saved under the old timeout must meet the new threshold.
+        if (locked && !lockedForCurrentTimeout) {
+            p.edit().putBoolean(KEY_LOCKED, false).apply();
+        }
+        return lockedForCurrentTimeout;
     }
 
-    static boolean isLocked(Context context) {
-        return prefs(context).getBoolean(KEY_LOCKED, false);
+    static synchronized boolean isLocked(Context context) {
+        if (!EmiPolicy.isRegistered(context)) return false;
+
+        SharedPreferences p = prefs(context);
+        return p.getBoolean(KEY_LOCKED, false)
+                && (p.getLong(KEY_LOCKED_TIMEOUT_MS, 0L) == GRACE_PERIOD_MS
+                || getRemainingTime(context) == 0L);
     }
 
     static long getRemainingTime(Context context) {
